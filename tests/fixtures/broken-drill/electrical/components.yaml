@@ -5,7 +5,7 @@ components:
     rated_power_kw: 0.75
     rated_voltage_v: 230
     phases: 1
-    rated_current_a: 5.2
+    current_a: 5.2
     thermal_protector: true
 
   - id: EL-02

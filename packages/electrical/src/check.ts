@@ -99,6 +99,9 @@ export function checkElectrical(root: string, manifest: MachineManifest, registr
     if (!used.has(c.id)) diags.push({ severity: 'note', rule: 'EL-COMPONENT-UNUSED', subject: c.id, file: c.file, line: c.line, message: `${c.id} (${c.kind}) is not part of any circuit; not checked` });
   }
 
+  if (plan.components.some((c) => c.kind === 'contactor') && !plan.circuits.some((k) => byId.get(k.load)?.kind === 'psu')) diags.push({ severity: 'note', rule: 'EL-CONTROL-CIRCUIT-MISSING', file: CIRCUITS_FILE,
+    message: 'no control circuit declared (no circuit with a psu load): the supply of contactor coils and safety relay is not checked', suggestion: 'declare the control supply (psu) and its protection once it is documented' });
+
   crossCheckManifest(manifest, plan.components, plan.supply, diags, plan.circuitsDoc?.lineOf('/supply'));
 
   for (const t of tableMetas(data)) {
@@ -156,18 +159,21 @@ function checkCircuit(k: Circuit, supply: Supply, byId: Map<string, Component>, 
     if (u !== supply.voltage_v) dc(load, 'error', 'EL-MOTOR-VOLTAGE', `${load.id}: rated voltage ${u} V differs from supply ${supply.voltage_v} V`);
     const formula = ph === 3 ? 'I = P / (√3 · U · η · cos φ)' : 'I = P / (U · η · cos φ)';
     const eta = load.f.efficiency as number | undefined, pf = load.f.power_factor as number | undefined;
-    const nameplate = load.f.rated_current_a as number | undefined;
+    // nameplate full-load current beats the power formula
+    const nameplate = load.f.current_a as number | undefined;
     if (nameplate !== undefined) {
       const product = (p * 1000) / ((ph === 3 ? Math.sqrt(3) : 1) * u * nameplate);
-      if (product > 1) dc(load, 'error', 'EL-MOTOR-NAMEPLATE', `${load.id}: rated current ${nameplate} A is below P/U = ${round(motorCurrent(p, u, ph), 2)} A (η·cos φ would be ${round(product, 2)} > 1); the nameplate data are inconsistent`);
-      res.design_current = { ib_a: nameplate, basis: 'nameplate', formula: 'rated current from the nameplate', assumptions: [] };
+      if (product > 1) dc(load, 'error', 'EL-MOTOR-NAMEPLATE', `${load.id}: nameplate current_a ${nameplate} A is below P/U = ${round(motorCurrent(p, u, ph), 2)} A (η·cos φ would be ${round(product, 2)} > 1); the nameplate data are inconsistent`);
+      res.design_current = { ib_a: nameplate, basis: 'nameplate', formula: 'full-load current from the nameplate (current_a)', assumptions: [] };
+      dc(load, 'note', 'EL-MOTOR-CURRENT-NAMEPLATE', `${load.id}: Ib from nameplate: ${nameplate} A (current_a); the power formula is not used`);
     } else if (eta !== undefined && pf !== undefined) {
       res.design_current = { ib_a: round(motorCurrent(p, u, ph, eta, pf), 3), basis: 'computed', formula, assumptions: [`η = ${eta}`, `cos φ = ${pf}`] };
+      dc(load, 'note', 'EL-MOTOR-CURRENT-COMPUTED', `${load.id}: Ib = ${res.design_current.ib_a} A computed from power, voltage, efficiency and power factor; the nameplate current is authoritative`, 'add current_a from the nameplate');
     } else {
       const ib = round(motorCurrent(p, u, ph, eta ?? 1, pf ?? 1), 3);
       res.design_current = { ib_a: ib, basis: 'lower-bound', formula, assumptions: [`η = ${eta ?? '1 (not declared)'}`, `cos φ = ${pf ?? '1 (not declared)'}`] };
-      dc(load, 'warning', 'EL-MOTOR-CURRENT-LOWER-BOUND', `${load.id}: efficiency and/or power factor not declared; ${ib} A is a lower bound, the real full-load current is higher`,
-        'declare rated_current_a from the motor nameplate (or efficiency and power_factor)');
+      dc(load, 'warning', 'EL-MOTOR-CURRENT-LOWER-BOUND', `${load.id}: no nameplate current and efficiency and/or power factor not declared; Ib = ${ib} A from P / U is a lower bound, the real full-load current is higher; add current_a from the nameplate`,
+        'add current_a from the nameplate');
     }
     // overload protection of motors (EN 60204-1 7.3, reference data)
     usedTables.add(data.motorProtection.table);

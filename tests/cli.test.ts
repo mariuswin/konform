@@ -9,7 +9,7 @@ test('check: bench drill exits 0 and writes .konform/out/electrical.json', () =>
   const dir = copyProject();
   const r = konform('check', dir);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /OK {2}0 error\(s\)/);
+  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 13 note\(s\)/);
   assert.match(r.stdout, /electrical\/components.yaml:5 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
   assert.match(r.stdout, /Ib 3.261 A \(lower-bound/);
   assert.ok(existsSync(join(dir, '.konform', 'out', 'core.json')));
@@ -25,8 +25,8 @@ test('electrical.json shape', () => {
   assert.equal(j.machine, 'bd-350');
   assert.equal(j.ok, true);
   assert.deepEqual(j.supply, { voltage_v: 230, phases: 1, frequency_hz: 50, earthing: 'TN-S', ambient_c: 35 });
-  assert.equal(j.components.length, 10);
-  assert.deepEqual(j.circuits.map((c: { id: string }) => c.id), ['EL-20', 'EL-21']);
+  assert.equal(j.components.length, 7);
+  assert.deepEqual(j.circuits.map((c: { id: string }) => c.id), ['EL-20']);
   const c = j.circuits[0];
   assert.deepEqual(Object.keys(c), ['id', 'title', 'file', 'line', 'load', 'design_current', 'protection', 'cables', 'coordination', 'voltage_drop']);
   assert.deepEqual(Object.keys(c.voltage_drop), ['volts', 'percent', 'limit_percent', 'within_limit', 'scope']);
@@ -84,7 +84,7 @@ test('ids: registry per prefix; duplicates exit 1', () => {
   const ok = konform('ids', copyProject());
   assert.equal(ok.status, 0, ok.stdout);
   assert.match(ok.stdout, /EL- {2}electrical item, konform-electrical/);
-  assert.match(ok.stdout, /EL-20 {4}electrical\/circuits.yaml:11/);
+  assert.match(ok.stdout, /EL-20 {4}electrical\/circuits.yaml:12/);
   assert.match(ok.stdout, /EL-03 → SF-01 {2}unresolved/);
   const bad = konform('ids', copyProject(BROKEN));
   assert.equal(bad.status, 1);

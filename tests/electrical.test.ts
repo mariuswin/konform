@@ -94,28 +94,69 @@ test('wrong cross-section: 0.75 mm² behind a 10 A breaker is an error with a su
   assert.match(e.suggestion!, /1 mm²/);
 });
 
-test('undersized breaker and contactor are errors; nameplate current is used when declared', () => {
+test('nameplate current_a beats the power formula: Ib from nameplate', () => {
   const dir = copyProject();
-  edit(dir, 'electrical/components.yaml', replaceOnce('thermal_protector: true', 'thermal_protector: true\n    rated_current_a: 5.2'));
-  edit(dir, 'electrical/components.yaml', replaceOnce('rated_current_a: 10', 'rated_current_a: 4'));
-  edit(dir, 'electrical/components.yaml', replaceOnce('rated_current_ac3_a: 9', 'rated_current_ac3_a: 3'));
+  edit(dir, 'electrical/components.yaml', replaceOnce('phases: 1\n', 'phases: 1\n    current_a: 5.2\n'));
   const out = runOn(dir);
   const m = out.circuits.find((c) => c.id === 'EL-20')!;
-  assert.deepEqual(m.design_current, { ib_a: 5.2, basis: 'nameplate', formula: 'rated current from the nameplate', assumptions: [] });
-  const rules = out.diagnostics.filter((d) => d.severity === 'error').map((d) => d.rule).sort();
+  assert.deepEqual(m.design_current, { ib_a: 5.2, basis: 'nameplate', formula: 'full-load current from the nameplate (current_a)', assumptions: [] });
+  const note = out.diagnostics.find((d) => d.rule === 'EL-MOTOR-CURRENT-NAMEPLATE')!;
+  assert.equal(note.severity, 'note');
+  assert.match(note.message, /EL-01: Ib from nameplate: 5.2 A/);
+  assert.ok(!out.diagnostics.some((d) => d.rule === 'EL-MOTOR-CURRENT-LOWER-BOUND'));
+  // the nameplate also wins over declared efficiency and power factor
+  edit(dir, 'electrical/components.yaml', replaceOnce('current_a: 5.2\n', 'current_a: 5.2\n    efficiency: 0.7\n    power_factor: 0.9\n'));
+  assert.equal(runOn(dir).circuits[0].design_current?.ib_a, 5.2);
+});
+
+test('without current_a: power formula, and the warning names the fix', () => {
+  const out = runOn(DEMO);
+  const w = out.diagnostics.find((d) => d.rule === 'EL-MOTOR-CURRENT-LOWER-BOUND')!;
+  assert.equal(w.severity, 'warning');
+  assert.equal(w.subject, 'EL-01');
+  assert.match(w.message, /Ib = 3.261 A from P \/ U is a lower bound.*add current_a from the nameplate/);
+  assert.equal(w.suggestion, 'add current_a from the nameplate');
+  assert.ok(!out.diagnostics.some((d) => d.rule === 'EL-MOTOR-CURRENT-NAMEPLATE'));
+
+  const dir = copyProject();
+  edit(dir, 'electrical/components.yaml', replaceOnce('phases: 1\n', 'phases: 1\n    efficiency: 0.7\n    power_factor: 0.9\n'));
+  const c = runOn(dir);
+  assert.equal(c.circuits[0].design_current?.basis, 'computed');
+  assert.equal(c.circuits[0].design_current?.ib_a, Math.round(motorCurrent(0.75, 230, 1, 0.7, 0.9) * 1000) / 1000);
+  assert.match(c.diagnostics.find((d) => d.rule === 'EL-MOTOR-CURRENT-COMPUTED')!.suggestion!, /add current_a from the nameplate/);
+  assert.ok(!c.diagnostics.some((d) => d.rule === 'EL-MOTOR-CURRENT-LOWER-BOUND'));
+});
+
+test('honest example: undocumented motor protection and control circuit are reported, not assumed', () => {
+  const out = runOn(DEMO);
+  assert.equal(out.ok, true);
+  const ov = out.diagnostics.find((d) => d.rule === 'EL-MOTOR-OVERLOAD')!;
+  assert.equal(ov.severity, 'warning');
+  assert.equal(ov.subject, 'EL-01');
+  assert.equal(out.diagnostics.find((d) => d.rule === 'EL-CONTROL-CIRCUIT-MISSING')?.severity, 'note');
+  assert.deepEqual(out.circuits.map((c) => c.id), ['EL-20']);
+  assert.ok(!out.components.some((c) => c.kind === 'psu' || c.kind === 'fuse'));
+});
+
+test('undersized breaker and contactor are errors', () => {
+  const dir = copyProject();
+  edit(dir, 'electrical/components.yaml', replaceOnce('phases: 1\n', 'phases: 1\n    current_a: 5.2\n'));
+  edit(dir, 'electrical/components.yaml', replaceOnce('rated_current_a: 10', 'rated_current_a: 4'));
+  edit(dir, 'electrical/components.yaml', replaceOnce('rated_current_ac3_a: 9', 'rated_current_ac3_a: 3'));
+  const rules = runOn(dir).diagnostics.filter((d) => d.severity === 'error').map((d) => d.rule).sort();
   assert.deepEqual(rules, ['EL-CONTACTOR-UNDERSIZED', 'EL-PROTECTION-UNDERSIZED']);
 });
 
 test('physically impossible nameplate (η·cos φ > 1) is an error', () => {
   const dir = copyProject();
-  edit(dir, 'electrical/components.yaml', replaceOnce('thermal_protector: true', 'thermal_protector: true\n    rated_current_a: 2'));
+  edit(dir, 'electrical/components.yaml', replaceOnce('phases: 1\n', 'phases: 1\n    current_a: 2\n'));
   assert.ok(runOn(dir).diagnostics.some((d) => d.rule === 'EL-MOTOR-NAMEPLATE' && d.severity === 'error'));
 });
 
 test('no data, no verdict: unknown cross-section, other insulation, hot ambient give warnings', () => {
   const dir = copyProject();
   edit(dir, 'electrical/components.yaml', replaceOnce('cross_section_mm2: 1.5\n    cores: 3', 'cross_section_mm2: 1.2\n    cores: 3'));
-  edit(dir, 'electrical/components.yaml', replaceOnce('cross_section_mm2: 0.75\n    material: Cu\n    insulation: PVC', 'cross_section_mm2: 0.75\n    material: Cu\n    insulation: XLPE'));
+  edit(dir, 'electrical/components.yaml', replaceOnce('cross_section_mm2: 1.5\n    material: Cu\n    insulation: PVC', 'cross_section_mm2: 1.5\n    material: Cu\n    insulation: XLPE'));
   let out = runOn(dir);
   assert.equal(out.ok, true);
   assert.equal(out.diagnostics.find((d) => d.rule === 'EL-CABLE-SECTION-UNKNOWN')?.severity, 'warning');

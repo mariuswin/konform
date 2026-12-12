@@ -1,5 +1,6 @@
 # BD-350 circuits (Stromlaufplan, power part). The supply cord and the protective
 # device of the building installation are upstream of Q1 and not modelled here.
+# The control circuit (safety relay, contactor coils) is not documented yet.
 supply:
   voltage_v: 230
   frequency_hz: 50
@@ -20,11 +21,3 @@ circuits:
       - cable: EL-06
         length_m: 1.2
     safety_functions: [SF-01, SF-02]
-
-  - id: EL-21
-    title: Control supply T1
-    load: EL-08
-    protection: EL-09
-    cables:
-      - cable: EL-10
-        length_m: 0.5

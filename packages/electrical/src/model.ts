@@ -15,7 +15,7 @@ type FieldType = 'number' | 'string' | 'bool' | 'phases' | 'idlist' | 'evidence'
 const COMMON: Record<string, FieldType> = { id: 'string', kind: 'string', tag: 'string', title: 'string', safety_functions: 'idlist', evidence: 'evidence' };
 const FIELDS: Record<Kind, { required: string[]; fields: Record<string, FieldType> }> = {
   motor: { required: ['rated_power_kw', 'rated_voltage_v', 'phases'],
-    fields: { rated_power_kw: 'number', rated_voltage_v: 'number', phases: 'phases', efficiency: 'number', power_factor: 'number', rated_current_a: 'number', thermal_protector: 'bool' } },
+    fields: { rated_power_kw: 'number', rated_voltage_v: 'number', phases: 'phases', efficiency: 'number', power_factor: 'number', current_a: 'number', thermal_protector: 'bool' } },
   contactor: { required: [], fields: { rated_current_ac3_a: 'number', coil_voltage_v: 'number' } },
   breaker: { required: ['rated_current_a'], fields: { rated_current_a: 'number', characteristic: ['B', 'C', 'D', 'K'], poles: 'number', overload_setting_a: 'number' } },
   fuse: { required: ['rated_current_a', 'class'], fields: { rated_current_a: 'number', class: ['gG', 'aM'] } },

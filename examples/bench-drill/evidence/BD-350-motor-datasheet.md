@@ -1,5 +1,6 @@
 # BD-350 spindle motor data sheet (placeholder)
 
-Illustrative placeholder for the konform example: single-phase capacitor motor,
-0.75 kW, 230 V 50 Hz, with built-in thermal protector. No real manufacturer data;
-the nameplate current is deliberately not stated here.
+Illustrative placeholder for the konform example: spindle motor 0.75 kW,
+230 V / 50 Hz single phase, as stated in machine.yaml. No real manufacturer
+data; nameplate current, efficiency, power factor and motor protection are
+not documented here.
