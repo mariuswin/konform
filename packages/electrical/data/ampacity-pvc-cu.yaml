@@ -1,0 +1,29 @@
+# Current-carrying capacity Iz of PVC-insulated copper conductors, ambient air +40 °C,
+# conductor temperature 70 °C, three loaded conductors, by installation method.
+table: ampacity-pvc-cu
+source: >-
+  EN 60204-1:2018, Table 6 (examples of current-carrying capacity Iz of PVC insulated
+  copper conductors or cables, +40 °C ambient, installation methods B1, B2, C, E).
+  Transcribed, not checked against the published text. Each value was cross-checked
+  for consistency only: IEC 60364-5-52 (three loaded conductors, PVC, 30 °C) x 0.87
+  ambient factor for 40 °C.
+verified: false
+verify_against: EN 60204-1:2018 Table 6 / DIN VDE 0113-1, DIN VDE 0298-4
+conditions:
+  ambient_c: 40
+  conductor_max_c: 70
+  material: Cu
+  insulation: PVC
+  loaded_conductors: 3
+methods: [B1, B2, C, E]
+# cross_section_mm2: [B1, B2, C, E] in A
+rows:
+  "0.75": [8.6, 8.5, 9.8, 10.4]
+  "1": [10.3, 10.1, 11.7, 12.4]
+  "1.5": [13.5, 13.1, 15.2, 16.1]
+  "2.5": [18.3, 17.4, 21, 22]
+  "4": [24, 23, 28, 30]
+  "6": [31, 30, 36, 37]
+  "10": [44, 40, 50, 52]
+  "16": [59, 54, 66, 70]
+  "25": [77, 70, 84, 88]

@@ -1,0 +1,15 @@
+# Voltage drop limit and conductor resistivity for the voltage-drop estimate.
+table: voltage-drop
+source: >-
+  Limit: EN 60204-1:2018, 13.5 (voltage drop from the point of supply to the load
+  not more than 5 % of nominal voltage under normal operating conditions).
+  Resistivity: IEC 60028 (annealed copper, 1/58 ohm mm2/m at 20 °C, temperature
+  coefficient 0.00393 /K). Conductor temperature: PVC maximum 70 °C (IEC 60364-5-52).
+  Transcribed, not checked against the published texts.
+verified: false
+verify_against: EN 60204-1:2018 13.5; IEC 60028; IEC 60364-5-52 Table 52.1
+max_drop_percent: 5
+copper:
+  resistivity_ohm_mm2_per_m_20c: 0.017241
+  temperature_coefficient_per_k: 0.00393
+conductor_temperature_c: 70

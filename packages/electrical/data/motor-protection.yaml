@@ -1,0 +1,9 @@
+# When EN 60204-1 asks for overload protection of a motor.
+table: motor-protection
+source: >-
+  EN 60204-1:2018, 7.3 (overload protection of motors rated at more than 0.5 kW;
+  over-temperature protection as an alternative where the motor allows it).
+  Transcribed, not checked against the published text; exemptions in 7.3 are not modelled.
+verified: false
+verify_against: EN 60204-1:2018 7.3
+overload_protection_above_kw: 0.5

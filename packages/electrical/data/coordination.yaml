@@ -1,0 +1,8 @@
+# Coordination between conductor and overload protective device.
+table: coordination
+source: >-
+  IEC 60364-4-43:2008, 433.1 (Ib <= In <= Iz and I2 <= 1.45 Iz), referenced by
+  EN 60204-1:2018, 7.2 and Annex D. Transcribed, not checked against the published text.
+verified: false
+verify_against: IEC 60364-4-43 433.1 / DIN VDE 0100-430; EN 60204-1:2018 Annex D
+i2_limit_factor: 1.45

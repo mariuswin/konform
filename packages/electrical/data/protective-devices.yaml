@@ -1,0 +1,19 @@
+# Rated currents and conventional operating currents (I2) of protective devices.
+table: protective-devices
+source: >-
+  Miniature circuit-breakers: IEC 60898-1 (preferred rated currents; conventional
+  tripping current I2 = 1.45 In). Fuses gG: IEC 60269-1 / -2 (rated currents;
+  conventional fusing current I2 = 2.1 In for In <= 4 A, 1.9 In for 4 A < In < 16 A,
+  1.6 In for 16 A <= In <= 63 A). Transcribed, not checked against the published texts.
+verified: false
+verify_against: IEC 60898-1, IEC 60269-1, IEC 60269-2 (DIN VDE 0641-11, DIN VDE 0636)
+breaker:
+  rated_currents_a: [6, 8, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125]
+  conventional_trip_factor: 1.45
+fuse_gG:
+  rated_currents_a: [2, 4, 6, 8, 10, 12, 16, 20, 25, 32, 40, 50, 63]
+  # conventional fusing current factor by rated-current band (upper bound inclusive / exclusive as noted)
+  conventional_fuse_factor:
+    - { up_to_a: 4, inclusive: true, factor: 2.1 }
+    - { up_to_a: 16, inclusive: false, factor: 1.9 }
+    - { up_to_a: 63, inclusive: true, factor: 1.6 }
