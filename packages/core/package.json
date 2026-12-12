@@ -1,0 +1,8 @@
+{
+  "name": "@konform/core",
+  "version": "0.1.0",
+  "description": "Machine project contract: machine.yaml / konform.yaml loaders, ID registry, layout validation, evidence, .konform/out writer, Diagnostic model.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": { ".": "./src/index.ts" }
+}
