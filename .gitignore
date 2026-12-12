@@ -1,5 +1,5 @@
 node_modules/
-.konform/out/
+**/.konform/out/
 .open-safety/
 .result
 *.log
