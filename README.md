@@ -11,4 +11,17 @@ machine project directory.
 Two repos, one contract: both work alone, and both read and write the same machine project
 directory. [docs/ecosystem.md](docs/ecosystem.md) is the contract.
 
+## Quick start
+
+```
+nix develop -c npm test
+nix develop -c konform check examples/bench-drill   # writes examples/bench-drill/.konform/out/*.json
+nix develop -c konform ids examples/bench-drill
+```
+
+Status: v0.2 slice — `packages/core`, `packages/electrical` (motor current, cable ampacity,
+breaker/fuse coordination, voltage drop) and `packages/cli`. The electrical reference
+tables in `packages/electrical/data/` carry their source and are **not yet verified**
+against the published standards; every result says so. See [AGENTS.md](AGENTS.md).
+
 License: Apache-2.0.
