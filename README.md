@@ -1,17 +1,14 @@
 # konform
 
-Design workbench for the engineer who designs a machine: a family of independent tools
-over one machine project directory.
+Design workbench for the engineer who designs a machine: independent tools over one
+machine project directory.
 
-| Repo | Function |
+| Where | Function |
 |---|---|
-| **konform** (this) | manifest, ID scheme, evidence graph, dossier assembly, design agent |
-| [open-safety](https://github.com/mariuswin/open-safety) | safety functions, EN ISO 12100 / 13849, CE dossier |
-| konform-electrical | EN 60204-1: Stromlaufplan, Klemmenplan, cable and fuse sizing |
-| konform-process | R&I-Fließbild, mass and energy balance |
-| konform-cad | geometry, ISO 13857 distances |
+| **konform** (this repo) | `packages/core` manifest, ID scheme, evidence graph, dossier assembly; `packages/electrical` (EN 60204-1: Stromlaufplan, Klemmenplan, cable and fuse sizing); `packages/process` (R&I-Fließbild, mass and energy balance); `packages/cad` (geometry, ISO 13857); `packages/cli`; design agent |
+| [open-safety](https://github.com/mariuswin/open-safety) | safety functions, EN ISO 12100 / 13849, CE dossier, own CLI |
 
-Every tool runs alone. Used together on one project they check and optimize each other.
-The contract that ties them together is [docs/ecosystem.md](docs/ecosystem.md).
+Two repos, one contract: both work alone, and both read and write the same machine project
+directory. [docs/ecosystem.md](docs/ecosystem.md) is the contract.
 
 License: Apache-2.0.

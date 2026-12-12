@@ -1,23 +1,24 @@
 # konform — ecosystem contract
 
-Version: v0.1 (draft — nothing depends on it yet)
+Version: v0.2
 Date: 2026-12-12
 
-konform is the design workbench for the engineer who designs a machine. It is not one
-program. It is a family of tools that work on **one machine project directory**. Each
-tool is usable alone; used together, they are the same project, and in the end state they
-check and optimize against each other.
+konform is the design workbench for the engineer who designs a machine. It works on **one
+machine project directory** and is usable alone; used together with `open-safety` it is the
+same project, and in the end state the tools check and optimize against each other.
 
 ## 1. Members
 
-| Repo | Function | Status |
+Two repos, one contract.
+
+| Repo | Contents | Status |
 |---|---|---|
-| `konform` | integration: manifest, ID scheme, evidence graph, dossier assembly, design agent | this repo |
-| `open-safety` | safety functions, EN ISO 12100 / 13849, verdict, CE dossier | exists |
-| `konform-electrical` | EN 60204-1: Stromlaufplan, Klemmenplan, cable and fuse sizing | next |
-| `konform-process` | R&I-Fließbild, mass and energy balance | later |
-| `konform-cad` | geometry, ISO 13857 distances | later |
-| `konform-sim` | machine simulation | only when a real machine needs it |
+| `konform` | `packages/core` (manifest, ID scheme, evidence graph, dossier assembly), `packages/electrical`, `packages/process`, `packages/cad`, `packages/cli`, design agent | this repo |
+| `open-safety` | safety functions, EN ISO 12100 / 13849, verdict, CE dossier, own CLI (clingo + Lean) | exists, published |
+
+A package in `konform` becomes its own repo only when it needs its own toolchain, its own
+users or its own release cycle — that is the only reason `open-safety` is separate. A
+future `sim` starts as `packages/sim`.
 
 Language: code, repo names and paths are English. The normative German term stays in the
 content (Stromlaufplan, R&I-Fließbild, Stückliste) because the standards use it. A German
@@ -25,9 +26,11 @@ UI/documentation translation can follow a working English release.
 
 ## 2. Boundary rule
 
-A **repo** is a function with its own checks, its own toolchain and its own agent skill
-set, usable without the others. Everything else is a **directory** in the machine project.
-By this rule a Stückliste is not a tool: it is `bom/`, computed by whoever owns the parts.
+- A **repo** is justified by a different toolchain, different users, a different release cycle
+  or a different licence.
+- Otherwise a discipline is a **package** in `konform`.
+- A document is a **directory** in the machine project. A Stückliste is not a tool: it is
+  `bom/`, computed by whoever owns the parts (the catalogue is a pack, the shared mechanism).
 
 ## 3. Standalone, and better together
 
@@ -84,10 +87,10 @@ cite evidence that has since changed.
 ## 7. Dependency direction
 
 ```
-konform ──drives──▶ each tool (CLI + files)
-konform ◀─results─  .konform/out
-open-safety ─reads──▶ machine.yaml, safety/, evidence/ (optional, degrades to alone)
-no tool ─imports─▶ another tool's code
+konform CLI ──drives──▶ its packages (in-process)      ──files──▶ .konform/out
+open-safety ◀──reads─── machine.yaml, safety/, evidence/ (optional; degrades to alone)
+konform     ◀──reads─── open-safety's machine-readable output (never its code)
+neither repo ─imports─▶ the other's code
 ```
 
 ## 8. Agent layer
@@ -101,12 +104,13 @@ Agents hand work over through the files and IDs above, not through chat. Discove
 
 ## 9. Roadmap
 
-1. v0.1 — this contract; the bench drill (`open-safety/examples/bench-drill`) becomes a
-   konform project; `konform` keeps the manifest, IDs and evidence graph only.
-2. v0.2 — `konform-electrical` on the bench drill: one drawing, one cable/fuse calculation,
-   IDs cross-referenced with open-safety's safety functions.
+1. v0.1 — this contract; machine project layout and ID prefixes fixed.
+2. v0.2 — `packages/core` + `packages/electrical` + `packages/cli` in `konform`: read a
+   machine directory, check it, emit `.konform/out/electrical.json`; one drawing and one
+   cable/fuse calculation on the bench drill, IDs cross-referenced with open-safety's
+   safety functions.
 3. v0.3 — design agent: a question answered from two tools' outputs plus one trade-off.
-4. Then `konform-process`, `konform-cad`; `konform-sim` only on demand.
+4. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
 
 ## 10. Non-goals
 
