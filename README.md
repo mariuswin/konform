@@ -43,9 +43,20 @@ Each `source` is one of:
 
 ```yaml
 source: { kind: manufacturer, ref: "<document name>", part_number: "…" }   # or url: "…"
-source: { kind: clause,       ref: "EN 60204-1:2018, Table 6" }           # standard + table/clause
-source: { kind: assumption,   ref: "<what you assume and why>" }          # allowed; reported as a note
+source: { kind: clause,       ref: "EN 60204-1:2018, Table 6" }           # shape: standard + table/clause
+source: { kind: assumption,   ref: "<what you assume and what to check>" } # allowed; reported as a note
 ```
+
+**`clause` and `manufacturer` mean "I read this document at this location."** A guessed or
+remembered citation is a defect: declare it `assumption` and say what needs checking.
+konform only checks the *shape* of a citation (standard + table/clause, part number or URL);
+it cannot tell whether the document was read. The bench-drill example therefore declares
+every value as an assumption. Details and one example of each kind:
+[docs/sources.md](docs/sources.md).
+
+The disciplines a project contains are declared in **`konform.yaml`** (`disciplines:
+[electrical]`), not in `machine.yaml`: `machine.yaml` is open-safety's file, which it
+validates strictly, and konform adds nothing to it.
 
 Every number in `.konform/out/electrical.json` carries `{ value, source, at: file:line }`, and
 `citations` lists each source with the values it backs, so a reviewer can trace every result.

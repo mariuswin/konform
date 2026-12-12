@@ -2,7 +2,7 @@
 
 konform is the monorepo for the non-safety part of the konform family: one machine
 project directory, checked by independent packages. The contract is
-[docs/ecosystem.md](docs/ecosystem.md) (v0.2.1) — read it first.
+[docs/ecosystem.md](docs/ecosystem.md) (v0.4.0) — read it first.
 
 ## Layout
 
@@ -15,6 +15,10 @@ project directory, checked by independent packages. The contract is
   (`manufacturer | clause | assumption`); a missing one is an error, never a lookup.
   `packages/electrical/reference/*.yaml` (all `verified: false`, non-normative) only feed
   plausibility warnings. Never add a fallback value to the checker.
+- **Citations:** `clause` / `manufacturer` mean the author read that document there. Never
+  write one from memory — declare `assumption` and say what to check
+  ([docs/sources.md](docs/sources.md)). `disciplines` lives in `konform.yaml`, never in
+  `machine.yaml` (open-safety's file).
 - `packages/cli` — `konform check | ids | init`.
 - `examples/bench-drill` — the bd-350 bench drill, mirroring open-safety's example.
 - `tests/**/*.test.ts` — node:test; fixtures in `tests/fixtures`.

@@ -1,8 +1,9 @@
 # konform — ecosystem contract
 
-Version: v0.3.0 — tools ship no normative values: every value a check relies on is a
-project input with a cited source (§7). (v0.2.1: evidence IDs `E-`, open-safety's output in
-`.open-safety/`, konform evidence attached inline.)
+Version: v0.4.0 — `disciplines` moves from `machine.yaml` to `konform.yaml`; a `clause` or
+`manufacturer` source means the author read that document there (§7).
+(v0.3.0: tools ship no normative values, every value is a project input with a cited source.
+v0.2.1: evidence IDs `E-`, open-safety's output in `.open-safety/`, evidence attached inline.)
 Date: 2026-12-13
 
 konform is the design workbench for the engineer who designs a machine. It works on **one
@@ -47,8 +48,8 @@ UI/documentation translation can follow a working English release.
 ## 4. Machine project layout
 
 ```
-machine.yaml          identity, characteristics, standards, disciplines
-konform.yaml          which konform tools and versions this project uses
+machine.yaml          identity, characteristics, standards (open-safety's schema; konform adds nothing)
+konform.yaml          disciplines this project contains; konform packages and versions it uses
 safety/               open-safety inputs (machine.yaml facts, 01-limits … 05-evidence)
 electrical/           konform-electrical inputs: components.yaml, circuits.yaml, design-basis.yaml; drawings
 process/              konform-process inputs
@@ -65,11 +66,12 @@ konform reads that file first when it exists, `.open-safety/model.json` otherwis
 is required: without open-safety output, references into its range stay unresolved warnings.
 `.konform/dossier/` (dossier assembled by konform) is not written by any tool yet.
 
-`machine.yaml` keeps open-safety's `schema: open-safety/v0`. konform adds the `disciplines`
-key; open-safety v0 validates `machine.yaml` with `additionalProperties: false` and does not
-accept that key yet, so a project that declares `disciplines` cannot be run by open-safety v0
-until the two are reconciled (open). Discipline-specific values therefore never go into
-`machine.yaml`: they live in the discipline's directory (§7). The layout was frozen in v0.2
+`machine.yaml` is open-safety's file (`schema: open-safety/v0`), which open-safety validates
+with `additionalProperties: false`. konform reads it and adds nothing to it. konform's own
+keys live in `konform.yaml`: `disciplines` (which discipline directories the project has) and
+`packages` (which konform packages and versions it uses). konform reports `disciplines` in
+`machine.yaml` as an error pointing at `konform.yaml`. Discipline-specific values live in the
+discipline's directory (§7). The layout was frozen in v0.2
 after the bench drill ran through `konform-electrical`; v0.3.0 adds `electrical/design-basis.yaml`.
 
 ## 5. IDs
@@ -123,6 +125,10 @@ source: { kind: assumption,   ref: "<what is assumed and why>" }
 
 - A value a check needs and the project does not declare is an **error** naming the value,
   the item and how to declare it. There is no fallback to a built-in table.
+- `manufacturer` and `clause` mean **the author read that document at that location**. A
+  guessed or remembered citation is a defect and must be declared `assumption`, stating what
+  needs checking. Tools check only the *shape* of a citation (standard + table/clause, part
+  number or URL); they cannot verify that it was read. See [sources.md](sources.md).
 - `assumption` is allowed and is reported as a **note** naming it as the author's assumption.
 - Ratings of a bought part sit on the part (`source:` on the component in
   `electrical/components.yaml`, or `field: { value, source }`); values that are not a part's
@@ -162,7 +168,14 @@ Agents hand work over through the files and IDs above, not through chat. Discove
    - **open:** Stromlaufplan rendering (one drawing of the bench drill from
      `electrical/`) — not built.
 3. v0.3.0 — values become cited project inputs (§7); konform-electrical 0.2.0. Done.
-   Stromlaufplan rendering (above) is still **open**.
+   v0.4.0 — `disciplines` in `konform.yaml`; citation meaning stated (§7). Done.
+   Still **open**:
+   - Stromlaufplan rendering (above).
+   - EN 60204-1:2018 clause 13.5 may state the 5 % limit — to be confirmed in a copy; once
+     confirmed the example may cite it as a clause.
+   - Every citation in the bench-drill example is an assumption until someone reads the
+     standards (EN 60204-1 Table 6 and 7.3, IEC 60364-4-43 433.1, IEC 60898-1) and selects
+     real parts.
 4. Next — design agent: a question answered from two tools' outputs plus one trade-off.
 5. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
 
