@@ -1,7 +1,7 @@
 // Human-readable output: one line per diagnostic, file:line first so editors can jump.
 
-import type { Diagnostic, Registry, Owner } from '../../core/src/index.ts';
-import { PREFIXES, parseId } from '../../core/src/index.ts';
+import type { Cited, Diagnostic, Registry, Owner } from '../../core/src/index.ts';
+import { formatSource, PREFIXES, parseId } from '../../core/src/index.ts';
 import type { ElectricalOutput } from '../../electrical/src/index.ts';
 
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -22,28 +22,37 @@ export function formatDiagnostics(title: string, diags: readonly Diagnostic[]): 
   return `${bold(title)}\n${diags.map(formatDiagnostic).join('\n')}\n`;
 }
 
-const fmtA = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `${x} A`);
-
 export function formatElectricalSummary(e: ElectricalOutput): string {
-  const lines = [bold('Electrical (computed)')];
-  if (e.supply) lines.push(`  supply ${e.supply.voltage_v} V ${e.supply.phases}-phase${e.supply.frequency_hz ? ` ${e.supply.frequency_hz} Hz` : ''}${e.supply.earthing ? ` ${e.supply.earthing}` : ''}`);
+  const num = new Map(e.citations.map((c) => [JSON.stringify(c.source), c.n]));
+  const ref = (c: Cited<unknown> | null | undefined) => (c ? dim(`[${num.get(JSON.stringify(c.source)) ?? '?'}]`) : '');
+  const val = (c: Cited<unknown> | null | undefined, unit = '') => (c ? `${c.value}${unit}${ref(c)}` : '—');
+  const lines = [bold('Electrical (computed from declared values; [n] = source below)')];
+  if (e.supply) lines.push(`  supply ${e.supply.voltage_v} V ${e.supply.phases}-phase${e.supply.frequency_hz ? ` ${e.supply.frequency_hz} Hz` : ''}${e.supply.earthing ? ` ${e.supply.earthing}` : ''}${e.supply.ambient_c !== undefined ? `, ambient ${e.supply.ambient_c} °C` : ''}`);
   for (const k of e.circuits) {
     lines.push(`  ${bold(k.id)}${k.title ? ' ' + k.title : ''}`);
     const dc = k.design_current;
-    lines.push(`    Ib ${dc ? `${dc.ib_a} A (${dc.basis}${dc.assumptions.length ? '; ' + dc.assumptions.join(', ') : ''})` : '— (not determined)'}`);
+    lines.push(`    Ib ${dc ? `${dc.ib_a} A (${dc.basis}) from ${Object.entries(dc.inputs).map(([n, c]) => `${n} ${val(c, c.unit ? ' ' + c.unit : '')}`).join(', ')}` : '— (not determined)'}`);
     if (k.protection) {
       const p = k.protection;
-      const label = p.kind === 'breaker' ? `breaker ${p.characteristic ?? ''}${p.rated_current_a} A` : `fuse ${p.class ?? ''} ${p.rated_current_a} A`;
-      lines.push(`    ${p.id} ${label}${p.overload_setting_a ? `, overload set ${p.overload_setting_a} A` : ''}, I2 ${fmtA(p.conventional_current_a)}, smallest preferred ≥ Ib: ${fmtA(p.smallest_preferred_rating_a)}`);
+      const type = p.characteristic ? `curve ${val(p.characteristic)}` : `class ${val(p.class)}`;
+      const i2 = p.i2_a ? `I2 ${p.i2_a.value} A (${p.i2_a.formula}${p.i2_a.inputs.i2_factor ? `, i2_factor ${val(p.i2_a.inputs.i2_factor)}` : p.i2_a.inputs.i2_a ? ` ${ref(p.i2_a.inputs.i2_a)}` : ''})` : 'I2 —';
+      lines.push(`    ${p.id} ${p.kind} In ${val(p.rated_current_a, ' A')}, ${type}${p.overload_setting_a ? `, overload set ${p.overload_setting_a} A` : ''}, ${i2}`);
     }
-    for (const cb of k.cables) lines.push(`    ${cb.id}${cb.tag ? ' ' + cb.tag : ''} ${cb.cross_section_mm2} mm² ${cb.installation ?? '(method?)'} ${cb.length_m} m: Iz ${fmtA(cb.iz_a)}`);
+    for (const cb of k.cables) lines.push(`    ${cb.id}${cb.tag ? ' ' + cb.tag : ''} ${cb.cross_section_mm2} mm² ${cb.installation ?? '(method?)'} ${cb.length_m} m: Iz ${val(cb.iz_a, ' A')}`);
+    for (const dv of k.devices) lines.push(`    ${dv.id} ${dv.kind} ${dv.field} ${val(dv.rating, ' A')}${dv.ok === false ? red(' < Ib') : ''}`);
     const co = k.coordination;
     const yn = (b: boolean | null) => (b === null ? dim('n/a') : b ? green('yes') : red('NO'));
-    lines.push(`    Ib ≤ In ${yn(co.ib_le_in)}   In ≤ Iz ${yn(co.in_le_iz)}   I2 ≤ 1.45·Iz ${yn(co.i2_le_limit)}`);
-    if (k.voltage_drop) lines.push(`    ΔU ${k.voltage_drop.volts} V = ${k.voltage_drop.percent} % (limit ${k.voltage_drop.limit_percent} %) ${k.voltage_drop.within_limit ? green('ok') : red('exceeded')}`);
+    lines.push(`    Ib ≤ In ${yn(co.ib_le_in)}   Ib ≤ Iz ${yn(co.ib_le_iz)}   In ≤ Iz ${yn(co.in_le_iz)}   I2 ≤ ${co.i2_limit_factor ? val(co.i2_limit_factor) : 'k'}·Iz ${yn(co.i2_le_limit)}`);
+    if (k.voltage_drop) {
+      const v = k.voltage_drop;
+      lines.push(`    ΔU ${v.volts} V = ${v.percent} % (ρθ ${v.resistivity.value} Ω·mm²/m ${ref(v.resistivity.inputs.resistivity_ohm_mm2_per_m_20c as Cited<unknown>)}; limit ${val(v.limit_percent, ' %')}) ${v.within_limit === null ? dim('no limit') : v.within_limit ? green('ok') : red('exceeded')}`);
+    }
   }
-  const unverified = e.data_sources.filter((t) => !t.verified).length;
-  if (unverified) lines.push(dim(`  ${unverified} of ${e.data_sources.length} reference tables are not verified against the standard; see data_sources in electrical.json`));
+  if (e.citations.length) {
+    lines.push(bold('  Sources'));
+    for (const c of e.citations) lines.push(`  [${c.n}] ${c.source.kind === 'assumption' ? yellow(formatSource(c.source)) : formatSource(c.source)}\n      ${dim('backs: ' + c.backs.map((b) => b.replace(/ \(.*\)$/, '')).join('; '))}`);
+  }
+  lines.push(dim(`  reference tables (${e.reference_tables.length}) are non-normative and only feed plausibility warnings`));
   return lines.join('\n') + '\n';
 }
 

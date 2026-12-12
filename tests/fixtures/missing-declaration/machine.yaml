@@ -1,0 +1,9 @@
+# Fixture: the ampacity of the 1.5 mm² B2 motor cable is not declared.
+schema: open-safety/v0
+machine:
+  id: missing-declaration
+  name: Missing declaration (test fixture)
+characteristics:
+  rated_power_kw: 0.75
+  supply: 230 V / 50 Hz single phase
+disciplines: [electrical]

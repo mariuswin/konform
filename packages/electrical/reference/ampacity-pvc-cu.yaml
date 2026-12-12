@@ -1,3 +1,5 @@
+# NON-NORMATIVE REFERENCE — plausibility warnings only. konform never uses these values
+# to pass or fail a check, and they must not be copied into a project unchecked.
 # Current-carrying capacity Iz of PVC-insulated copper conductors, ambient air +40 °C,
 # conductor temperature 70 °C, three loaded conductors, by installation method.
 table: ampacity-pvc-cu

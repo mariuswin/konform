@@ -20,7 +20,7 @@ export interface DisciplineLayout {
 
 export const LAYOUT: Record<Discipline, DisciplineLayout> = {
   safety: { dir: 'safety', owner: 'open-safety', required: [], known: null },
-  electrical: { dir: 'electrical', owner: 'konform-electrical', required: ['components.yaml', 'circuits.yaml'], known: ['drawings', 'README.md'] },
+  electrical: { dir: 'electrical', owner: 'konform-electrical', required: ['components.yaml', 'circuits.yaml', 'design-basis.yaml'], known: ['drawings', 'README.md'] },
   process: { dir: 'process', owner: 'konform-process (not built yet)', required: [], known: null },
   cad: { dir: 'cad', owner: 'konform-cad (not built yet)', required: [], known: null },
   bom: { dir: 'bom', owner: 'konform (bom, not built yet)', required: [], known: null },

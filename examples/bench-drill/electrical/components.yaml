@@ -1,6 +1,7 @@
-# BD-350 electrical components (Stückliste of the Stromlaufplan, illustrative).
+# BD-350 electrical components (Stückliste of the Stromlaufplan).
 # Tags follow the reference designations used in open-safety's safety functions
-# (K1/K2 contactors of SF-01 / SF-02). Ratings are illustrative, not data sheets.
+# (K1/K2 contactors of SF-01 / SF-02). Every rating carries its source: the part's
+# data sheet (manufacturer), a standard clause, or the author's stated assumption.
 components:
   - id: EL-01
     tag: M1
@@ -11,6 +12,9 @@ components:
     phases: 1
     # nameplate current_a, efficiency, power_factor and motor protection are not
     # documented for the BD-350: Ib is a lower bound until current_a is added
+    source:
+      kind: assumption
+      ref: rated data as stated in machine.yaml characteristics (0.75 kW, 230 V / 50 Hz single phase); no motor nameplate available yet
     evidence:
       - file: evidence/BD-350-motor-datasheet.md
         kind: datasheet
@@ -23,6 +27,15 @@ components:
     rated_current_a: 10
     characteristic: C
     poles: 2
+    i2_factor:
+      value: 1.45
+      source:
+        kind: clause
+        ref: IEC 60898-1:2015, Table 7 (conventional tripping current)
+    source:
+      kind: manufacturer
+      ref: Siemens SENTRON 5SY6 miniature circuit breaker, technical data sheet
+      part_number: 5SY6210-7
 
   - id: EL-03
     tag: K1
@@ -30,6 +43,9 @@ components:
     title: Safety contactor, channel 1 (EDM via mirror contact)
     rated_current_ac3_a: 9
     safety_functions: [SF-01, SF-02]
+    source:
+      kind: assumption
+      ref: AC-3 rating of a small safety contactor; no contactor selected yet
 
   - id: EL-04
     tag: K2
@@ -37,6 +53,9 @@ components:
     title: Safety contactor, channel 2 (EDM via mirror contact)
     rated_current_ac3_a: 9
     safety_functions: [SF-01, SF-02]
+    source:
+      kind: assumption
+      ref: AC-3 rating of a small safety contactor; no contactor selected yet
 
   - id: EL-05
     tag: W1
@@ -63,3 +82,6 @@ components:
     title: Terminal strip X2 (Klemmenplan), motor connection
     rated_current_a: 17.5
     max_cross_section_mm2: 2.5
+    source:
+      kind: assumption
+      ref: rating of a 2.5 mm² screw terminal block; no terminal selected yet

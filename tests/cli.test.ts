@@ -3,14 +3,19 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { BROKEN, copyProject, edit, konform, replaceOnce, writeOpenSafetyModel } from './helpers.ts';
+import { BROKEN, copyProject, FIXTURES, edit, konform, replaceOnce, writeOpenSafetyModel } from './helpers.ts';
 
 test('check: bench drill exits 0 and writes .konform/out/electrical.json', () => {
   const dir = copyProject();
   const r = konform('check', dir);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 13 note\(s\)/);
-  assert.match(r.stdout, /electrical\/components.yaml:5 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
+  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 14 note\(s\)/);
+  // citations and the assumption note are visible
+  assert.match(r.stdout, /EL-05 W1 1.5 mm² B1 0.8 m: Iz 13.5 A\[\d\]/);
+  assert.match(r.stdout, /\[\d\] clause: EN 60204-1:2018, Table 6\n {6}backs: Iz 1.5 mm² B1 = 13.5 A; Iz 1.5 mm² B2 = 13.1 A/);
+  assert.match(r.stdout, /\[\d\] manufacturer: Siemens SENTRON 5SY6 miniature circuit breaker, technical data sheet, 5SY6210-7/);
+  assert.match(r.stdout, /note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: voltage_drop.limit_percent/);
+  assert.match(r.stdout, /electrical\/components.yaml:6 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
   assert.match(r.stdout, /Ib 3.261 A \(lower-bound/);
   assert.ok(existsSync(join(dir, '.konform', 'out', 'core.json')));
 });
@@ -19,8 +24,8 @@ test('electrical.json shape', () => {
   const dir = copyProject();
   assert.equal(konform('check', dir).status, 0);
   const j = JSON.parse(readFileSync(join(dir, '.konform', 'out', 'electrical.json'), 'utf8'));
-  assert.deepEqual(Object.keys(j), ['schema', 'tool', 'version', 'machine', 'ok', 'counts', 'data_sources', 'supply', 'components', 'circuits', 'evidence', 'diagnostics']);
-  assert.equal(j.schema, 'konform/electrical/v0');
+  assert.deepEqual(Object.keys(j), ['schema', 'tool', 'version', 'machine', 'ok', 'counts', 'supply', 'components', 'circuits', 'citations', 'evidence', 'reference_tables', 'diagnostics']);
+  assert.equal(j.schema, 'konform/electrical/v1');
   assert.equal(j.tool, 'konform-electrical');
   assert.equal(j.machine, 'bd-350');
   assert.equal(j.ok, true);
@@ -28,9 +33,20 @@ test('electrical.json shape', () => {
   assert.equal(j.components.length, 7);
   assert.deepEqual(j.circuits.map((c: { id: string }) => c.id), ['EL-20']);
   const c = j.circuits[0];
-  assert.deepEqual(Object.keys(c), ['id', 'title', 'file', 'line', 'load', 'design_current', 'protection', 'cables', 'coordination', 'voltage_drop']);
-  assert.deepEqual(Object.keys(c.voltage_drop), ['volts', 'percent', 'limit_percent', 'within_limit', 'scope']);
-  for (const t of j.data_sources) assert.deepEqual(Object.keys(t).slice(0, 4), ['table', 'file', 'source', 'verified']);
+  assert.deepEqual(Object.keys(c), ['id', 'title', 'file', 'line', 'load', 'design_current', 'protection', 'cables', 'devices', 'coordination', 'voltage_drop']);
+  assert.deepEqual(Object.keys(c.voltage_drop), ['volts', 'percent', 'limit_percent', 'within_limit', 'resistivity', 'scope']);
+  // every number used carries { value, source, at }
+  const cited = [c.protection.rated_current_a, c.cables[0].iz_a, c.coordination.i2_limit_factor, c.voltage_drop.limit_percent, ...Object.values(c.design_current.inputs)];
+  for (const v of cited as { value: unknown; source: { kind: string; ref: string }; at: string }[]) {
+    assert.ok(['manufacturer', 'clause', 'assumption'].includes(v.source.kind));
+    assert.ok(v.source.ref.length > 0);
+    assert.match(v.at, /^electrical\/(components|design-basis)\.yaml:\d+$/);
+  }
+  assert.deepEqual(Object.keys(j.citations[0]), ['n', 'source', 'backs']);
+  for (const t of j.reference_tables) {
+    assert.equal(t.verified, false);
+    assert.equal(t.use, 'plausibility-only');
+  }
   assert.deepEqual(j.evidence.map((e: { subject: string; status: string }) => [e.subject, e.status]), [['EL-01', 'ok']]);
   for (const d of j.diagnostics) {
     assert.ok(['error', 'warning', 'note'].includes(d.severity));
@@ -44,8 +60,8 @@ test('check: broken fixture (duplicate ID, wrong cross-section) exits 1 with the
   const dir = copyProject(BROKEN);
   const r = konform('check', dir);
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /electrical\/components.yaml:27 {2}error {4}CORE-ID-DUPLICATE {2}duplicate ID EL-02 \(first defined at electrical\/components.yaml:11\)/);
-  assert.match(r.stdout, /error {4}EL-CABLE-NOT-PROTECTED {2}EL-03: 0.75 mm² \(Iz = 8.5 A\) is not protected by EL-02/);
+  assert.match(r.stdout, /electrical\/components.yaml:34 {2}error {4}CORE-ID-DUPLICATE {2}duplicate ID EL-02 \(first defined at electrical\/components.yaml:15\)/);
+  assert.match(r.stdout, /error {4}EL-CABLE-NOT-PROTECTED {2}EL-03: 0.75 mm² B2 \(Iz = 8.5 A \[clause: EN 60204-1:2018, Table 6\]\) is not protected by EL-02/);
   assert.match(r.stdout, /FAILED {2}3 error\(s\)/);
   const j = JSON.parse(readFileSync(join(dir, '.konform', 'out', 'electrical.json'), 'utf8'));
   assert.equal(j.ok, false);
@@ -74,7 +90,7 @@ test('check: open-safety output present resolves SF references; a missing SF sta
 
 test('check: konform.yaml version range that excludes the package is an error', () => {
   const dir = copyProject();
-  edit(dir, 'konform.yaml', replaceOnce('>=0.1.0 <0.2.0', '^0.3.0'));
+  edit(dir, 'konform.yaml', replaceOnce('>=0.2.0 <0.3.0', '^0.3.0'));
   const r = konform('check', dir);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /konform.yaml:3 {2}error {4}CORE-KONFORM-VERSION/);
@@ -107,4 +123,30 @@ test('usage errors exit 2', () => {
   assert.equal(konform('check').status, 2);
   assert.equal(konform('frobnicate', '.').status, 2);
   assert.equal(konform('check', '/nonexistent/konform').status, 2);
+});
+
+test('fixture missing-declaration: exit 1 with the exact missing-value message', () => {
+  const r = konform('check', copyProject(join(FIXTURES, 'missing-declaration')));
+  assert.equal(r.status, 1);
+  assert.ok(r.stdout.includes('electrical/components.yaml:26  error    EL-DECLARATION-MISSING  EL-03 (W2): no ampacity declared for 1.5 mm² installation B2 — needed for Iz in circuit EL-20\n'
+    + '    → add to electrical/design-basis.yaml under ampacity: - { cross_section_mm2: 1.5, installation: B2, iz_a: <A>, ambient_c: <°C>, source: { kind: clause | manufacturer | assumption, ref: "…" } }\n'), r.stdout);
+  assert.match(r.stdout, /FAILED {2}1 error\(s\)/);
+});
+
+test('fixture implausible-ampacity: plausibility warning, exit 0', () => {
+  const r = konform('check', copyProject(join(FIXTURES, 'implausible-ampacity')));
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /electrical\/design-basis.yaml:2 {2}warning {2}EL-PLAUSIBILITY {2}declared 30 A for 1.5 mm² B2 looks implausible: 129 % above the reference 13.1 A \(PVC\/Cu, 40 °C\); check your source/);
+  assert.match(r.stdout, /OK {2}0 error\(s\), 1 warning\(s\)/);
+  assert.match(r.stdout, /EL-03 W2 1.5 mm² B2 1.5 m: Iz 30 A/);
+});
+
+test('fixture assumption-source: the assumption is a note in the output and in electrical.json', () => {
+  const dir = copyProject(join(FIXTURES, 'assumption-source'));
+  const r = konform('check', dir);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /electrical\/components.yaml:15 {2}note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: EL-02 rated_current_a, EL-02 characteristic, EL-02 i2_factor — "typical C10 miniature circuit breaker, no part selected yet"/);
+  const j = JSON.parse(readFileSync(join(dir, '.konform', 'out', 'electrical.json'), 'utf8'));
+  assert.ok(j.diagnostics.some((d: { rule: string; severity: string }) => d.rule === 'EL-ASSUMPTION' && d.severity === 'note'));
+  assert.equal(j.circuits[0].protection.rated_current_a.source.kind, 'assumption');
 });

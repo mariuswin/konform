@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEMO = join(REPO, 'examples', 'bench-drill');
-export const BROKEN = join(REPO, 'tests', 'fixtures', 'broken-drill');
+export const FIXTURES = join(REPO, 'tests', 'fixtures');
+export const BROKEN = join(FIXTURES, 'broken-drill');
 export const CLI = join(REPO, 'packages', 'cli', 'src', 'cli.ts');
 
 /** Copy a machine project to a temp dir (without generated output) so tests can mutate it. */

@@ -1,0 +1,30 @@
+ampacity:
+  - cross_section_mm2: 1.5
+    installation: B2
+    iz_a: 13.1
+    ambient_c: 40
+    source:
+      kind: clause
+      ref: EN 60204-1:2018, Table 6
+coordination:
+  i2_limit_factor: 1.45
+  source:
+    kind: clause
+    ref: IEC 60364-4-43:2008, 433.1
+voltage_drop:
+  limit_percent: 5
+  source:
+    kind: assumption
+    ref: 5 % applied as design convention
+conductor:
+  resistivity_ohm_mm2_per_m_20c: 0.017241
+  temperature_coefficient_per_k: 0.00393
+  temperature_c: 70
+  source:
+    kind: assumption
+    ref: annealed copper, conductor at 70 °C
+motor_protection:
+  overload_required_above_kw: 0.5
+  source:
+    kind: clause
+    ref: EN 60204-1:2018, 7.3

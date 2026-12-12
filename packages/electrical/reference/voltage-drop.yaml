@@ -1,3 +1,5 @@
+# NON-NORMATIVE REFERENCE — plausibility warnings only. konform never uses these values
+# to pass or fail a check, and they must not be copied into a project unchecked.
 # Voltage drop limit and conductor resistivity for the voltage-drop estimate.
 table: voltage-drop
 source: >-

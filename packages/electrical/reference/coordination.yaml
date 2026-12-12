@@ -1,3 +1,5 @@
+# NON-NORMATIVE REFERENCE — plausibility warnings only. konform never uses these values
+# to pass or fail a check, and they must not be copied into a project unchecked.
 # Coordination between conductor and overload protective device.
 table: coordination
 source: >-

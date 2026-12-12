@@ -1,8 +1,8 @@
 // electrical/components.yaml and electrical/circuits.yaml: the declared plan.
 // The loader validates types per component kind and keeps the line of every field.
 
-import { isObj, readYamlFile, type Diagnostic, type EvidenceRef, type YamlDoc, type YamlMap, type YamlValue } from '../../core/src/index.ts';
-import { INSTALLATION_METHODS, type InstallationMethod } from './data.ts';
+import { isObj, parseSource, readYamlFile, type Cited, type Diagnostic, type EvidenceRef, type Source, type YamlDoc, type YamlMap, type YamlValue } from '../../core/src/index.ts';
+import { INSTALLATION_METHODS, type InstallationMethod } from './reference.ts';
 import type { Phases } from './calc.ts';
 
 export const COMPONENTS_FILE = 'electrical/components.yaml';
@@ -11,15 +11,30 @@ export const CIRCUITS_FILE = 'electrical/circuits.yaml';
 export const KINDS = ['motor', 'contactor', 'breaker', 'fuse', 'cable', 'terminal', 'psu'] as const;
 export type Kind = (typeof KINDS)[number];
 
-type FieldType = 'number' | 'string' | 'bool' | 'phases' | 'idlist' | 'evidence' | readonly string[];
-const COMMON: Record<string, FieldType> = { id: 'string', kind: 'string', tag: 'string', title: 'string', safety_functions: 'idlist', evidence: 'evidence' };
+type FieldType = 'number' | 'string' | 'bool' | 'phases' | 'idlist' | 'evidence' | 'source' | readonly string[];
+
+/**
+ * Ratings of a bought part: each needs a source, from the component's `source` (its data
+ * sheet) or per field as `field: { value: …, source: {…} }`. Design choices (cable
+ * cross-section, installation method, lengths, overload setting) need none.
+ */
+export const RATED: Record<string, string[]> = {
+  motor: ['rated_power_kw', 'rated_voltage_v', 'phases', 'current_a', 'efficiency', 'power_factor', 'thermal_protector'],
+  breaker: ['rated_current_a', 'characteristic', 'i2_factor', 'i2_a'],
+  fuse: ['rated_current_a', 'class', 'i2_factor', 'i2_a'],
+  contactor: ['rated_current_ac3_a', 'coil_voltage_v'],
+  terminal: ['rated_current_a', 'max_cross_section_mm2'],
+  psu: ['input_current_a', 'output_voltage_v', 'output_current_a'],
+  cable: [],
+};
+const COMMON: Record<string, FieldType> = { id: 'string', kind: 'string', tag: 'string', title: 'string', safety_functions: 'idlist', evidence: 'evidence', source: 'source' };
 const FIELDS: Record<Kind, { required: string[]; fields: Record<string, FieldType> }> = {
   motor: { required: ['rated_power_kw', 'rated_voltage_v', 'phases'],
     fields: { rated_power_kw: 'number', rated_voltage_v: 'number', phases: 'phases', efficiency: 'number', power_factor: 'number', current_a: 'number', thermal_protector: 'bool' } },
   contactor: { required: [], fields: { rated_current_ac3_a: 'number', coil_voltage_v: 'number' } },
-  breaker: { required: ['rated_current_a'], fields: { rated_current_a: 'number', characteristic: ['B', 'C', 'D', 'K'], poles: 'number', overload_setting_a: 'number' } },
-  fuse: { required: ['rated_current_a', 'class'], fields: { rated_current_a: 'number', class: ['gG', 'aM'] } },
-  cable: { required: ['cross_section_mm2', 'material', 'insulation'],
+  breaker: { required: ['rated_current_a', 'characteristic'], fields: { rated_current_a: 'number', characteristic: ['B', 'C', 'D', 'K'], poles: 'number', overload_setting_a: 'number', i2_factor: 'number', i2_a: 'number' } },
+  fuse: { required: ['rated_current_a', 'class'], fields: { rated_current_a: 'number', class: ['gG', 'aM'], i2_factor: 'number', i2_a: 'number' } },
+  cable: { required: ['cross_section_mm2'],
     fields: { cross_section_mm2: 'number', cores: 'number', material: 'string', insulation: 'string', installation: INSTALLATION_METHODS } },
   terminal: { required: [], fields: { rated_current_a: 'number', max_cross_section_mm2: 'number' } },
   psu: { required: [], fields: { input_current_a: 'number', output_voltage_v: 'number', output_current_a: 'number' } },
@@ -34,6 +49,11 @@ export interface Component {
   evidence: EvidenceRef[];
   /** kind-specific fields, already type-checked */
   f: Record<string, number | string | boolean>;
+  /** component-level source (its data sheet), applies to every rating without its own */
+  source: Source | null;
+  /** per-field sources ({ value, source } form) */
+  fieldSources: Record<string, Source>;
+  fieldLines: Record<string, number>;
   /** a field failed validation (already reported); calculations skip this component */
   invalid: boolean;
   file: string;
@@ -75,12 +95,13 @@ function typeOk(t: FieldType, v: YamlValue): boolean {
     case 'bool': return typeof v === 'boolean';
     case 'phases': return v === 1 || v === 3;
     case 'idlist': return Array.isArray(v) && v.every((x) => typeof x === 'string');
+    case 'source': return isObj(v);
     case 'evidence': return Array.isArray(v) && v.every((x) => isObj(x) && typeof x.file === 'string' && (x.sha256 === undefined || typeof x.sha256 === 'string'));
   }
   return false;
 }
 
-const describe = (t: FieldType) => (Array.isArray(t) ? `one of ${t.join(', ')}` : ({ number: 'a positive number', string: 'a string', bool: 'true or false', phases: '1 or 3', idlist: 'a list of IDs', evidence: 'a list of { file, sha256 }' } as Record<string, string>)[t as string]);
+const describe = (t: FieldType) => (Array.isArray(t) ? `one of ${t.join(', ')}` : ({ number: 'a positive number', string: 'a string', bool: 'true or false', phases: '1 or 3', idlist: 'a list of IDs', source: 'a mapping { kind, ref }', evidence: 'a list of { file, sha256 }' } as Record<string, string>)[t as string]);
 
 export function loadPlan(root: string): { plan: Plan; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
@@ -107,16 +128,41 @@ export function loadPlan(root: string): { plan: Plan; diagnostics: Diagnostic[] 
       let bad = false;
       for (const r of spec.required) if (raw[r] === undefined) { e(ptr, `${id} (${kind}) is missing "${r}"`, 'error', id); bad = true; }
       const f: Record<string, number | string | boolean> = {};
-      for (const [k, val] of Object.entries(raw)) {
+      const fieldSources: Record<string, Source> = {};
+      const fieldLines: Record<string, number> = {};
+      for (const [k, raw0] of Object.entries(raw)) {
         const t = COMMON[k] ?? spec.fields[k];
         if (!t) { e(`${ptr}/${k}`, `${id}: field "${k}" is not known for kind ${kind}; ignored`, 'warning', id, `known: ${[...Object.keys(spec.fields)].join(', ')}`); continue; }
+        let val = raw0;
+        if (!(k in COMMON) && isObj(raw0) && 'value' in raw0) {
+          // field: { value, source }
+          const { source, problems } = parseSource(raw0.source);
+          if (!source) { e(`${ptr}/${k}/source`, `${id}: source of "${k}": ${problems.join('; ')}`, 'error', id); bad = true; }
+          else fieldSources[k] = source;
+          val = raw0.value;
+        }
         if (!typeOk(t, val)) { e(`${ptr}/${k}`, `${id}: "${k}" must be ${describe(t)}`, 'error', id); bad = true; continue; }
-        if (!(k in COMMON)) f[k] = val as number | string | boolean;
+        if (!(k in COMMON)) { f[k] = val as number | string | boolean; fieldLines[k] = cdoc.lineOf(`${ptr}/${k}`); }
+      }
+      let source: Source | null = null;
+      if (raw.source !== undefined) {
+        const r = parseSource(raw.source);
+        if (!r.source) { e(`${ptr}/source`, `${id}: ${r.problems.join('; ')}`, 'error', id); bad = true; }
+        source = r.source;
+      }
+      if (raw.source === undefined || source) {
+        const unsourced = RATED[kind].filter((k) => k in f && !fieldSources[k] && !source);
+        if (unsourced.length) {
+          diagnostics.push({ severity: 'error', rule: 'EL-SOURCE-MISSING', file: COMPONENTS_FILE, line: cdoc.lineOf(ptr), subject: id,
+            message: `${id} (${kind}): no source for ${unsourced.join(', ')}`,
+            suggestion: `add source: { kind: manufacturer, ref: "<data sheet>", part_number: "…" } to ${id} (or clause / assumption), or write a field as { value: …, source: {…} }` });
+          bad = true;
+        }
       }
       if (typeof f.efficiency === 'number' && f.efficiency > 1) { e(`${ptr}/efficiency`, `${id}: efficiency is a fraction (0..1), not a percentage`, 'error', id); bad = true; }
       if (typeof f.power_factor === 'number' && f.power_factor > 1) { e(`${ptr}/power_factor`, `${id}: power_factor must be at most 1`, 'error', id); bad = true; }
       plan.components.push({
-        id, kind, f, invalid: bad, file: COMPONENTS_FILE, line: cdoc.lineOf(ptr), ptr,
+        id, kind, f, source, fieldSources, fieldLines, invalid: bad, file: COMPONENTS_FILE, line: cdoc.lineOf(ptr), ptr,
         ...(typeof raw.tag === 'string' ? { tag: raw.tag } : {}),
         ...(typeof raw.title === 'string' ? { title: raw.title } : {}),
         safety_functions: Array.isArray(raw.safety_functions) ? (raw.safety_functions as string[]) : [],
@@ -170,4 +216,9 @@ export function loadPlan(root: string): { plan: Plan; diagnostics: Diagnostic[] 
     }
   }
   return { plan, diagnostics };
+}
+
+/** A rating of a component with its source and declaration line (caller ensures it is sourced). */
+export function cite<T extends number | string | boolean>(c: Component, field: string, unit?: string): Cited<T> {
+  return { value: c.f[field] as T, ...(unit ? { unit } : {}), source: (c.fieldSources[field] ?? c.source)!, at: `${c.file}:${c.fieldLines[field] ?? c.line}` };
 }

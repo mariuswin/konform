@@ -8,3 +8,4 @@ export * from './layout.ts';
 export * from './evidence.ts';
 export * from './out.ts';
 export * from './open-safety.ts';
+export * from './source.ts';

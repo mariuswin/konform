@@ -1,7 +1,5 @@
-// Pure calculations. Formulas are physics (stated in the output); every number
-// that comes from a standard is passed in from data/ and never hard-coded here.
-
-import type { AmpacityTable, InstallationMethod, ProtectiveDeviceTable, VoltageDropTable } from './data.ts';
+// Pure calculations. Formulas are physics (stated in the output); every number that
+// comes from a standard or a data sheet is passed in from the project's declarations.
 
 export type Phases = 1 | 3;
 
@@ -15,33 +13,9 @@ export function motorCurrent(powerKw: number, voltageV: number, phases: Phases, 
   return (powerKw * 1000) / (k * voltageV * efficiency * powerFactor);
 }
 
-/** Iz for a cross-section and method; undefined when the table has no such row. */
-export function ampacity(table: AmpacityTable, crossSectionMm2: number, method: InstallationMethod | 'min'): number | undefined {
-  const row = table.rows.get(crossSectionMm2);
-  if (!row) return undefined;
-  return method === 'min' ? Math.min(...table.methods.map((m) => row[m])) : row[method];
-}
-
-/** Smallest cross-section in the table with Iz >= current. */
-export function minCrossSection(table: AmpacityTable, currentA: number, method: InstallationMethod | 'min'): number | undefined {
-  return [...table.rows.keys()].sort((a, b) => a - b).find((cs) => (ampacity(table, cs, method) ?? 0) >= currentA);
-}
-
-/** Smallest rated current from the preferred series that is >= Ib. */
-export function selectRating(series: readonly number[], designCurrentA: number): number | undefined {
-  return [...series].sort((a, b) => a - b).find((r) => r >= designCurrentA);
-}
-
-/** Conventional operating current I2 of a device (tripping / fusing current). */
-export function conventionalCurrent(devices: ProtectiveDeviceTable, kind: 'breaker' | 'fuse', ratedA: number): number | undefined {
-  if (kind === 'breaker') return devices.breaker.conventional_trip_factor * ratedA;
-  const band = devices.fuse_gG.conventional_fuse_factor.find((b) => (b.inclusive ? ratedA <= b.up_to_a : ratedA < b.up_to_a));
-  return band ? band.factor * ratedA : undefined;
-}
-
-/** Copper resistivity at the conductor temperature, ρθ = ρ20 · (1 + α (θ − 20)). */
-export function resistivity(vd: VoltageDropTable): number {
-  return vd.copper.resistivity_ohm_mm2_per_m_20c * (1 + vd.copper.temperature_coefficient_per_k * (vd.conductor_temperature_c - 20));
+/** Conductor resistivity at temperature θ: ρθ = ρ20 · (1 + α (θ − 20)). */
+export function resistivity(rho20: number, alphaPerK: number, temperatureC: number): number {
+  return rho20 * (1 + alphaPerK * (temperatureC - 20));
 }
 
 /**

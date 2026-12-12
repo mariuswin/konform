@@ -1,13 +1,14 @@
-// Reference tables in packages/electrical/data/. Every table must carry a `source`
-// and a `verified` flag; a table that is not verified against the standard is still
-// used, but every result that rests on it says so.
+// NON-NORMATIVE reference tables in packages/electrical/reference/. They are used for
+// exactly one thing: a plausibility warning when a value the project declares is far
+// off the reference. They never pass or fail a check and never fill in a missing value.
+// Every table still carries its `source` and `verified: false`.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isObj, parseYaml, type YamlMap } from '../../core/src/index.ts';
 
-export const DATA_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
+export const REFERENCE_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'reference');
 
 export interface TableMeta {
   table: string;
@@ -42,7 +43,7 @@ export interface VoltageDropTable extends TableMeta {
 
 export interface MotorProtectionTable extends TableMeta { overload_protection_above_kw: number }
 
-export interface ElectricalData {
+export interface ReferenceData {
   ampacity: AmpacityTable;
   devices: ProtectiveDeviceTable;
   coordination: CoordinationTable;
@@ -52,12 +53,12 @@ export interface ElectricalData {
 
 function meta(file: string, dir: string): { m: TableMeta; v: YamlMap } {
   const v = parseYaml(readFileSync(join(dir, file), 'utf8')).value;
-  if (!isObj(v)) throw new Error(`data/${file}: not a mapping`);
-  if (typeof v.source !== 'string' || !v.source.trim()) throw new Error(`data/${file}: mandatory "source" missing`);
-  if (typeof v.verified !== 'boolean') throw new Error(`data/${file}: mandatory "verified" flag missing`);
-  if (typeof v.table !== 'string') throw new Error(`data/${file}: "table" missing`);
+  if (!isObj(v)) throw new Error(`reference/${file}: not a mapping`);
+  if (typeof v.source !== 'string' || !v.source.trim()) throw new Error(`reference/${file}: mandatory "source" missing`);
+  if (typeof v.verified !== 'boolean') throw new Error(`reference/${file}: mandatory "verified" flag missing`);
+  if (typeof v.table !== 'string') throw new Error(`reference/${file}: "table" missing`);
   return {
-    m: { table: v.table, file: `packages/electrical/data/${file}`, source: v.source.trim(), verified: v.verified,
+    m: { table: v.table, file: `packages/electrical/reference/${file}`, source: v.source.trim(), verified: v.verified,
       ...(typeof v.verify_against === 'string' ? { verify_against: v.verify_against } : {}) },
     v,
   };
@@ -72,7 +73,7 @@ const nums = (v: unknown, what: string): number[] => {
   return v.map((x, i) => num(x, `${what}[${i}]`));
 };
 
-export function loadData(dir = DATA_DIR): ElectricalData {
+export function loadReference(dir = REFERENCE_DIR): ReferenceData {
   const a = meta('ampacity-pvc-cu.yaml', dir);
   const methods = a.v.methods as InstallationMethod[];
   const rows = new Map<number, Record<InstallationMethod, number>>();
@@ -97,7 +98,18 @@ export function loadData(dir = DATA_DIR): ElectricalData {
   };
 }
 
-export function tableMetas(data: ElectricalData): TableMeta[] {
+export function tableMetas(data: ReferenceData): TableMeta[] {
   return [data.ampacity, data.devices, data.coordination, data.voltageDrop, data.motorProtection].map(
     ({ table, file, source, verified, verify_against }) => ({ table, file, source, verified, ...(verify_against ? { verify_against } : {}) }));
+}
+
+/** Reference Iz for a cross-section and method, if the reference table has one. */
+export function referenceIz(ref: ReferenceData, crossSectionMm2: number, method: InstallationMethod): number | undefined {
+  return ref.ampacity.rows.get(crossSectionMm2)?.[method];
+}
+
+/** Reference conventional-operating-current factor I2 / In for a device. */
+export function referenceI2Factor(ref: ReferenceData, kind: 'breaker' | 'fuse', ratedA: number): number | undefined {
+  if (kind === 'breaker') return ref.devices.breaker.conventional_trip_factor;
+  return ref.devices.fuse_gG.conventional_fuse_factor.find((b) => (b.inclusive ? ratedA <= b.up_to_a : ratedA < b.up_to_a))?.factor;
 }

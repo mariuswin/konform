@@ -63,7 +63,7 @@ test('manifest: YAML errors carry a line; duplicate keys rejected', () => {
 
 test('konform.yaml: packages and version ranges', () => {
   const { value } = loadKonformConfig(DEMO);
-  assert.deepEqual(value?.packages, { electrical: '>=0.1.0 <0.2.0' });
+  assert.deepEqual(value?.packages, { electrical: '>=0.2.0 <0.3.0' });
   assert.ok(satisfies('0.1.0', '>=0.1.0 <0.2.0'));
   assert.ok(!satisfies('0.2.0', '>=0.1.0 <0.2.0'));
   assert.ok(satisfies('0.1.4', '^0.1.0'));

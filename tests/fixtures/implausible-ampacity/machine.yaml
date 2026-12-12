@@ -1,0 +1,9 @@
+# Fixture: declared Iz of 30 A for 1.5 mm² B2, far above the non-normative reference.
+schema: open-safety/v0
+machine:
+  id: implausible-ampacity
+  name: Implausible ampacity (test fixture)
+characteristics:
+  rated_power_kw: 0.75
+  supply: 230 V / 50 Hz single phase
+disciplines: [electrical]

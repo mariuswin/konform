@@ -1,6 +1,6 @@
 {
   "name": "@konform/electrical",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "EN 60204-1 electrical slice: components and circuits, motor current, cable ampacity, protective device coordination, voltage drop.",
   "type": "module",
   "license": "Apache-2.0",

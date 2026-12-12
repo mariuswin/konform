@@ -1,0 +1,9 @@
+# Fixture: the breaker data and the voltage-drop limit are the author's assumptions.
+schema: open-safety/v0
+machine:
+  id: assumption-source
+  name: Assumption source (test fixture)
+characteristics:
+  rated_power_kw: 0.75
+  supply: 230 V / 50 Hz single phase
+disciplines: [electrical]

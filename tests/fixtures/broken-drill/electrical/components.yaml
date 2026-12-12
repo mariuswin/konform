@@ -7,24 +7,35 @@ components:
     phases: 1
     current_a: 5.2
     thermal_protector: true
+    source:
+      kind: manufacturer
+      ref: Spindle motor rating plate photo, evidence/rating-plate.jpg
+      part_number: M-0.75-1PH
 
   - id: EL-02
     tag: Q1
     kind: breaker
     rated_current_a: 10
     characteristic: C
+    i2_factor: 1.45
+    source:
+      kind: manufacturer
+      ref: Siemens SENTRON 5SY6 miniature circuit breaker, technical data sheet
+      part_number: 5SY6210-7
 
-  # wrong cross-section: 0.75 mm² B2 carries 8.5 A, less than the 10 A breaker
   - id: EL-03
     tag: W2
     kind: cable
+    # wrong cross-section: 0.75 mm² B2 is declared with Iz 8.5 A, less than the 10 A breaker
     cross_section_mm2: 0.75
-    material: Cu
-    insulation: PVC
     installation: B2
 
   # duplicate ID: EL-02 is already the breaker
   - id: EL-02
     tag: X2
     kind: terminal
-    rated_current_a: 17.5
+    rated_current_a: 24
+    source:
+      kind: manufacturer
+      ref: Phoenix Contact UT 2,5 feed-through terminal block, data sheet
+      part_number: "3044076"
