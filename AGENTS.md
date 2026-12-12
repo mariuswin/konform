@@ -9,10 +9,12 @@ project directory, checked by independent packages. The contract is
 - `packages/core` — machine.yaml / konform.yaml loaders, ID prefix registry, project
   layout validation, evidence (file + sha256), `.konform/out` writer, `Diagnostic` model.
 - `packages/electrical` — EN 60204-1 slice: `electrical/components.yaml` +
-  `electrical/circuits.yaml` → motor current, ampacity, protective-device coordination,
-  voltage drop. Every normative number is in `packages/electrical/data/*.yaml` with a
-  mandatory `source` and `verified` flag; all are `verified: false` until someone checks
-  them against the published standard. Never add a number without its source.
+  `electrical/circuits.yaml` + `electrical/design-basis.yaml` → motor current, ampacity,
+  protective-device coordination, voltage drop. **konform ships no normative values**:
+  every value a check uses is declared by the project with a `source`
+  (`manufacturer | clause | assumption`); a missing one is an error, never a lookup.
+  `packages/electrical/reference/*.yaml` (all `verified: false`, non-normative) only feed
+  plausibility warnings. Never add a fallback value to the checker.
 - `packages/cli` — `konform check | ids | init`.
 - `examples/bench-drill` — the bd-350 bench drill, mirroring open-safety's example.
 - `tests/**/*.test.ts` — node:test; fixtures in `tests/fixtures`.
@@ -38,7 +40,7 @@ One flake, one lockfile, one node_modules. Dependencies: `yaml` only (plus types
 - Tests must pass without a sibling checkout of open-safety.
 - A tool never fails on a neighbour's data: unknown prefixes and unresolved references
   are warnings. Duplicate IDs in our own files are errors.
-- No verdict without data: if a check cannot be justified by `data/`, emit a note or
-  warning saying what was not checked.
+- No verdict without declared data: a value the check needs and the project does not
+  declare is an `EL-DECLARATION-MISSING` error; what konform cannot check at all is a note.
 - Code and paths English; normative German terms (Stromlaufplan, Klemmenplan,
   Stückliste) stay in content.

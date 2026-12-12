@@ -1,8 +1,9 @@
 # konform — ecosystem contract
 
-Version: v0.2.1 (v0.2 brought in line with what the tools do: evidence IDs `E-`, open-safety's
-output in `.open-safety/`, konform evidence attached inline; Stromlaufplan rendering still open)
-Date: 2026-12-12
+Version: v0.3.0 — tools ship no normative values: every value a check relies on is a
+project input with a cited source (§7). (v0.2.1: evidence IDs `E-`, open-safety's output in
+`.open-safety/`, konform evidence attached inline.)
+Date: 2026-12-13
 
 konform is the design workbench for the engineer who designs a machine. It works on **one
 machine project directory** and is usable alone; used together with `open-safety` it is the
@@ -49,7 +50,7 @@ UI/documentation translation can follow a working English release.
 machine.yaml          identity, characteristics, standards, disciplines
 konform.yaml          which konform tools and versions this project uses
 safety/               open-safety inputs (machine.yaml facts, 01-limits … 05-evidence)
-electrical/           konform-electrical inputs and drawings
+electrical/           konform-electrical inputs: components.yaml, circuits.yaml, design-basis.yaml; drawings
 process/              konform-process inputs
 cad/                  konform-cad inputs
 bom/                  parts list, references into packs (catalogues)
@@ -64,9 +65,12 @@ konform reads that file first when it exists, `.open-safety/model.json` otherwis
 is required: without open-safety output, references into its range stay unresolved warnings.
 `.konform/dossier/` (dossier assembled by konform) is not written by any tool yet.
 
-`machine.yaml` stays compatible with open-safety's current `schema: open-safety/v0`; the
-`disciplines` key is additive. Frozen in v0.2 after the bench drill runs through
-`konform-electrical`.
+`machine.yaml` keeps open-safety's `schema: open-safety/v0`. konform adds the `disciplines`
+key; open-safety v0 validates `machine.yaml` with `additionalProperties: false` and does not
+accept that key yet, so a project that declares `disciplines` cannot be run by open-safety v0
+until the two are reconciled (open). Discipline-specific values therefore never go into
+`machine.yaml`: they live in the discipline's directory (§7). The layout was frozen in v0.2
+after the bench drill ran through `konform-electrical`; v0.3.0 adds `electrical/design-basis.yaml`.
 
 ## 5. IDs
 
@@ -105,7 +109,32 @@ The graph is the union of both: each tool checks its own claims and reads the ot
 output, never its files' internals. `konform` assembling a dossier from the graph (so a
 document can never cite evidence that has since changed) is not built yet.
 
-## 7. Dependency direction
+## 7. Values and sources
+
+No tool ships normative values. Every value a check relies on — a conductor's current-carrying
+capacity, a protective device's conventional operating current, a voltage-drop limit, a
+threshold — is an input of the machine project and carries its source:
+
+```yaml
+source: { kind: manufacturer, ref: "<document name>", part_number: "…" }   # or url
+source: { kind: clause,       ref: "<standard>, <table/clause>" }         # e.g. "EN 60204-1:2018, Table 6"
+source: { kind: assumption,   ref: "<what is assumed and why>" }
+```
+
+- A value a check needs and the project does not declare is an **error** naming the value,
+  the item and how to declare it. There is no fallback to a built-in table.
+- `assumption` is allowed and is reported as a **note** naming it as the author's assumption.
+- Ratings of a bought part sit on the part (`source:` on the component in
+  `electrical/components.yaml`, or `field: { value, source }`); values that are not a part's
+  rating sit in the discipline's design basis (`electrical/design-basis.yaml`). Not in
+  `machine.yaml`: open-safety owns its schema, and a discipline's values belong to its directory.
+- The output cites: every number in `.konform/out/<tool>.json` carries `{ value, source, at }`,
+  plus a list of citations with the values each backs. The dossier step reads that.
+- A tool may keep reference tables for **plausibility warnings only** (konform-electrical:
+  `packages/electrical/reference/`, `verified: false`). They never pass or fail a check and
+  are not to be copied into a project unchecked.
+
+## 8. Dependency direction
 
 ```
 konform CLI ──drives──▶ its packages (in-process)      ──files──▶ .konform/out
@@ -114,7 +143,7 @@ konform     ◀──reads─── open-safety's machine-readable output (never
 neither repo ─imports─▶ the other's code
 ```
 
-## 8. Agent layer
+## 9. Agent layer
 
 The skills and instructions live with the tool they describe, never inside a sibling:
 each repo ships `skills/` + `AGENTS.md`. `konform` ships the **design agent** that reads
@@ -123,7 +152,7 @@ trade-off (cheaper fuse vs. smaller drive, larger guard distance vs. shorter cyc
 Agents hand work over through the files and IDs above, not through chat. Discovery is by
 `AGENTS.md` in each repo plus the hub's node map.
 
-## 9. Roadmap
+## 10. Roadmap
 
 1. v0.1 — this contract; machine project layout and ID prefixes fixed.
 2. v0.2 — `packages/core` + `packages/electrical` + `packages/cli` in `konform`: read a
@@ -132,10 +161,12 @@ Agents hand work over through the files and IDs above, not through chat. Discove
    functions. Done in v0.2.1, except:
    - **open:** Stromlaufplan rendering (one drawing of the bench drill from
      `electrical/`) — not built.
-3. v0.3 — design agent: a question answered from two tools' outputs plus one trade-off.
-4. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
+3. v0.3.0 — values become cited project inputs (§7); konform-electrical 0.2.0. Done.
+   Stromlaufplan rendering (above) is still **open**.
+4. Next — design agent: a question answered from two tools' outputs plus one trade-off.
+5. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
 
-## 10. Non-goals
+## 11. Non-goals
 
 PDM/PLM, cloud storage, a web UI before the CLI works, a proprietary file format, a
 second monorepo (`konform` holds no discipline engine), and any feature that makes a

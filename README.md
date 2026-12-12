@@ -19,10 +19,41 @@ nix develop -c konform check examples/bench-drill   # writes examples/bench-dril
 nix develop -c konform ids examples/bench-drill
 ```
 
-Status: v0.2 slice — `packages/core`, `packages/electrical` (motor current, cable ampacity,
-breaker/fuse coordination, voltage drop) and `packages/cli`. The electrical reference
-tables in `packages/electrical/data/` carry their source and are **not yet verified**
-against the published standards; every result says so. See [AGENTS.md](AGENTS.md).
+Status: `packages/core`, `packages/electrical` (motor current, cable ampacity, breaker/fuse
+coordination, voltage drop) and `packages/cli`. See [AGENTS.md](AGENTS.md) and
+[CHANGELOG.md](CHANGELOG.md).
+
+## Sources you must supply
+
+konform ships **no normative values**. Every value a check relies on is an input of your
+machine project and carries its source; a value that is missing is an error
+(`EL-DECLARATION-MISSING`), never looked up from a built-in table.
+
+| What | Where | Example |
+|---|---|---|
+| Iz per cross-section **and** installation method actually used | `electrical/design-basis.yaml` → `ampacity` | `{ cross_section_mm2: 1.5, installation: B1, iz_a: 13.5, ambient_c: 40, source: … }` |
+| I2 / Iz coordination factor | `design-basis.yaml` → `coordination.i2_limit_factor` | |
+| applied voltage-drop limit — **your convention**; cite a clause only if you rely on one | `design-basis.yaml` → `voltage_drop.limit_percent` | |
+| conductor constants for the voltage drop (ρ20, α, conductor temperature) | `design-basis.yaml` → `conductor` | |
+| motor power above which overload protection is required | `design-basis.yaml` → `motor_protection.overload_required_above_kw` | |
+| protective device: In, curve (breaker) or class (fuse), and `i2_factor` or `i2_a` | on the device in `electrical/components.yaml` | |
+| every rating of a bought part (motor data, AC-3 rating, terminal rating …) | on the component: `source:` for all its ratings, or `field: { value, source }` per field | |
+
+Each `source` is one of:
+
+```yaml
+source: { kind: manufacturer, ref: "<document name>", part_number: "…" }   # or url: "…"
+source: { kind: clause,       ref: "EN 60204-1:2018, Table 6" }           # standard + table/clause
+source: { kind: assumption,   ref: "<what you assume and why>" }          # allowed; reported as a note
+```
+
+Every number in `.konform/out/electrical.json` carries `{ value, source, at: file:line }`, and
+`citations` lists each source with the values it backs, so a reviewer can trace every result.
+
+`packages/electrical/reference/` holds transcribed reference tables (all `verified: false`,
+**non-normative**). They only raise `EL-PLAUSIBILITY` warnings when a declared value is far
+off; they never pass or fail a check. **Do not copy them into a project unchecked** — take
+each value from your standard or data sheet and cite it.
 
 ## What is not checked yet
 
@@ -34,8 +65,8 @@ against the published standards; every result says so. See [AGENTS.md](AGENTS.md
 - ampacity derating for grouping of circuits
 - cables shared by several circuits (each circuit is checked with its own current; currents are not summed)
 
-All five data tables in `packages/electrical/data/` carry `verified: false`: their values
-are transcribed reference values that still need checking against the published standards
-(EN 60204-1, IEC 60364-4-43/-5-52, IEC 60898-1, IEC 60269, IEC 60028).
+The five reference tables in `packages/electrical/reference/` carry `verified: false`: their
+values still need checking against the published standards (EN 60204-1, IEC 60364-4-43/-5-52,
+IEC 60898-1, IEC 60269, IEC 60028). Since 0.2.0 they are used for plausibility warnings only.
 
 License: Apache-2.0.
