@@ -24,4 +24,18 @@ breaker/fuse coordination, voltage drop) and `packages/cli`. The electrical refe
 tables in `packages/electrical/data/` carry their source and are **not yet verified**
 against the published standards; every result says so. See [AGENTS.md](AGENTS.md).
 
+## What is not checked yet
+
+`konform check` reports these as notes instead of passing them:
+
+- EN 60204-1 Table 5 minimum conductor cross-sections
+- fault loop impedance / automatic disconnection (and short-circuit ratings)
+- motor starting current against the breaker tripping characteristic
+- ampacity derating for grouping of circuits
+- cables shared by several circuits (each circuit is checked with its own current; currents are not summed)
+
+All five data tables in `packages/electrical/data/` carry `verified: false`: their values
+are transcribed reference values that still need checking against the published standards
+(EN 60204-1, IEC 60364-4-43/-5-52, IEC 60898-1, IEC 60269, IEC 60028).
+
 License: Apache-2.0.
