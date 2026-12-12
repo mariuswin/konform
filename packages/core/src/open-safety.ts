@@ -1,6 +1,6 @@
 // Read open-safety's machine-readable output, never its code (docs/ecosystem.md §7).
-// open-safety v0 writes .open-safety/model.json; the contract's future location is
-// .konform/out/safety.json. Whichever exists is read; neither is required.
+// open-safety writes .open-safety/model.json and may also emit .konform/out/safety.json
+// (docs/ecosystem.md §4). The latter is read first when present; neither is required.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -19,10 +19,7 @@ export const PREFIXES: readonly PrefixEntry[] = [
   { prefix: 'H', owner: 'open-safety', kind: 'hazard' },
   { prefix: 'SF', owner: 'open-safety', kind: 'safety function' },
   { prefix: 'M', owner: 'open-safety', kind: 'protective measure' },
-  { prefix: 'EV', owner: 'open-safety', kind: 'evidence' },
-  // open-safety v0 writes evidence as E-01 … (examples/bench-drill/safety/05-evidence.md);
-  // the contract lists EV-. Accepted so reading open-safety's real output does not warn.
-  { prefix: 'E', owner: 'open-safety', kind: 'evidence', note: 'open-safety v0 form; contract §5 lists EV-' },
+  { prefix: 'E', owner: 'open-safety', kind: 'evidence' },
   { prefix: 'EL', owner: 'konform-electrical', kind: 'electrical item' },
   { prefix: 'PR', owner: 'konform-process', kind: 'process item' },
   { prefix: 'BOM', owner: 'konform-bom', kind: 'parts list item' },

@@ -2,7 +2,7 @@
 
 konform is the monorepo for the non-safety part of the konform family: one machine
 project directory, checked by independent packages. The contract is
-[docs/ecosystem.md](docs/ecosystem.md) (v0.2) — read it first.
+[docs/ecosystem.md](docs/ecosystem.md) (v0.2.1) — read it first.
 
 ## Layout
 
@@ -34,7 +34,7 @@ One flake, one lockfile, one node_modules. Dependencies: `yaml` only (plus types
 - **open-safety is a separate repo and read-only from here.** Safety (EN ISO 12100 /
   13849, CE dossier) lives there with its own CLI. Never import its code, never copy it,
   never write into it. konform reads only its machine-readable output in a machine project
-  (`.open-safety/model.json` today, `.konform/out/safety.json` per the contract).
+  (`.open-safety/model.json`, or `.konform/out/safety.json` if open-safety emits it).
 - Tests must pass without a sibling checkout of open-safety.
 - A tool never fails on a neighbour's data: unknown prefixes and unresolved references
   are warnings. Duplicate IDs in our own files are errors.

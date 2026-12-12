@@ -1,6 +1,7 @@
 # konform — ecosystem contract
 
-Version: v0.2
+Version: v0.2.1 (v0.2 brought in line with what the tools do: evidence IDs `E-`, open-safety's
+output in `.open-safety/`, konform evidence attached inline; Stromlaufplan rendering still open)
 Date: 2026-12-12
 
 konform is the design workbench for the engineer who designs a machine. It works on **one
@@ -53,9 +54,15 @@ process/              konform-process inputs
 cad/                  konform-cad inputs
 bom/                  parts list, references into packs (catalogues)
 evidence/             documents: manuals, test reports, certificates, photos
-.konform/out/*.json   machine-readable results of every tool
-.konform/dossier/     assembled document (open-safety writes its CE dossier here)
+.konform/out/*.json   machine-readable results of konform's tools (core.json, electrical.json)
+.open-safety/         open-safety's output: model.json, results.json, dossier/ (CE dossier draft)
 ```
+
+open-safety writes its results to `.open-safety/` (`model.json` is the machine-readable
+model konform reads). It may additionally emit into `.konform/` (`.konform/out/safety.json`);
+konform reads that file first when it exists, `.open-safety/model.json` otherwise. Neither
+is required: without open-safety output, references into its range stay unresolved warnings.
+`.konform/dossier/` (dossier assembled by konform) is not written by any tool yet.
 
 `machine.yaml` stays compatible with open-safety's current `schema: open-safety/v0`; the
 `disciplines` key is additive. Frozen in v0.2 after the bench drill runs through
@@ -64,25 +71,39 @@ evidence/             documents: manuals, test reports, certificates, photos
 ## 5. IDs
 
 One namespace per machine. A kind prefix, a number, a short separator: `SF-02`, `M-05`,
-`H-01`, `EV-07` — the forms open-safety already uses. `konform` owns the registry of
+`H-01`, `E-03` — the forms open-safety already uses. `konform` owns the registry of
 prefixes and guarantees uniqueness; each tool owns its own range:
 
 | Prefix | Owner |
 |---|---|
-| `L-`, `H-`, `SF-`, `M-`, `EV-` | open-safety |
+| `L-`, `H-`, `SF-`, `M-`, `E-` (evidence) | open-safety |
 | `EL-` | konform-electrical |
 | `PR-` | konform-process |
 | `BOM-` | bom/ (konform) |
+
+konform has no evidence-ID prefix of its own (see §6). An unregistered prefix is a
+warning, not an error.
 
 IDs are stable, never reused, and are the only cross-tool reference. A tool that cannot
 resolve an ID emits a warning and keeps going; it never fails on another tool's data.
 
 ## 6. Evidence graph
 
-One graph, owned by the contract, not by a tool: every compliance claim points to evidence
-with kind, file, checksum and validity. Each tool may read it; the tool that owns a claim
-appends to it. `konform` assembles the dossier from the graph, so a document can never
-cite evidence that has since changed.
+Every compliance claim points to evidence: a file under `evidence/` pinned by its SHA-256.
+What the tools do today:
+
+- **open-safety** declares evidence as its own items with IDs `E-01` … (kind, `ref` file,
+  `sha256`, issuer, validity, status) in `safety/05-evidence.md`, and verifies file and
+  checksum itself.
+- **konform** has no evidence IDs. A konform tool attaches evidence inline to the item that
+  makes the claim — for electrical, on the component in `electrical/components.yaml`:
+  `evidence: [{ file, sha256, kind }]`. `packages/core` verifies that the file exists inside
+  the project and that the checksum matches; a missing checksum is a note. The result is
+  listed per claim in that tool's `.konform/out/*.json` (`evidence`).
+
+The graph is the union of both: each tool checks its own claims and reads the other's
+output, never its files' internals. `konform` assembling a dossier from the graph (so a
+document can never cite evidence that has since changed) is not built yet.
 
 ## 7. Dependency direction
 
@@ -106,9 +127,11 @@ Agents hand work over through the files and IDs above, not through chat. Discove
 
 1. v0.1 — this contract; machine project layout and ID prefixes fixed.
 2. v0.2 — `packages/core` + `packages/electrical` + `packages/cli` in `konform`: read a
-   machine directory, check it, emit `.konform/out/electrical.json`; one drawing and one
-   cable/fuse calculation on the bench drill, IDs cross-referenced with open-safety's
-   safety functions.
+   machine directory, check it, emit `.konform/out/electrical.json`; cable/fuse
+   calculation on the bench drill, IDs cross-referenced with open-safety's safety
+   functions. Done in v0.2.1, except:
+   - **open:** Stromlaufplan rendering (one drawing of the bench drill from
+     `electrical/`) — not built.
 3. v0.3 — design agent: a question answered from two tools' outputs plus one trade-off.
 4. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
 
