@@ -1,4 +1,4 @@
-# Mirrors ~/Sync/Code/open-safety examples/bench-drill/machine.yaml (copied 2026-12-12, not kept in sync); `disciplines` added for konform.
+# Mirrors ~/Sync/Code/open-safety examples/bench-drill/machine.yaml (copied 2026-12-12, not kept in sync); konform's own keys are in konform.yaml.
 # open-safety machine project: identity, applicability facts, packs.
 # Everything else lives in the Markdown files listed under `include`.
 schema: open-safety/v0
@@ -44,5 +44,3 @@ packs:
 
 include:
   - safety
-
-disciplines: [electrical]

@@ -6,4 +6,3 @@ machine:
 characteristics:
   rated_power_kw: 0.75
   supply: 230 V / 50 Hz single phase
-disciplines: [electrical]

@@ -1,11 +1,12 @@
 // konform.yaml: which konform packages this project uses, and which versions.
 //
 //   schema: konform/v0
+//   disciplines: [electrical]          # which discipline directories this project has
 //   packages:
-//     electrical: ">=0.1.0 <0.2.0"
+//     electrical: ">=0.2.0 <0.3.0"
 
 import type { Diagnostic } from './diagnostics.ts';
-import { readYamlFile, type Loaded } from './manifest.ts';
+import { DISCIPLINES, readYamlFile, type Discipline, type Loaded } from './manifest.ts';
 import { satisfies, validRange } from './semver.ts';
 import { isObj } from './yaml.ts';
 
@@ -14,6 +15,8 @@ export const KONFORM_SCHEMA = 'konform/v0';
 
 export interface KonformConfig {
   schema: string;
+  /** discipline directories this project declares (konform's key, not machine.yaml's) */
+  disciplines: Discipline[];
   /** package name (electrical, process …) -> semver range */
   packages: Record<string, string>;
 }
@@ -30,6 +33,15 @@ export function loadKonformConfig(root: string): Loaded<KonformConfig> {
     return { value: null, doc, diagnostics };
   }
   if (v.schema !== KONFORM_SCHEMA) err('/schema', `"schema" must be ${KONFORM_SCHEMA}`);
+  const disciplines: Discipline[] = [];
+  if (v.disciplines !== undefined) {
+    if (!Array.isArray(v.disciplines) || !v.disciplines.every((d) => typeof d === 'string')) err('/disciplines', '"disciplines" must be a list of strings');
+    else v.disciplines.forEach((d, i) => {
+      if (!(DISCIPLINES as readonly string[]).includes(d as string)) err(`/disciplines/${i}`, `unknown discipline "${d}"`, `known: ${DISCIPLINES.join(', ')}`);
+      else if (disciplines.includes(d as Discipline)) err(`/disciplines/${i}`, `discipline "${d}" listed twice`);
+      else disciplines.push(d as Discipline);
+    });
+  }
   const packages: Record<string, string> = {};
   if (v.packages !== undefined) {
     if (!isObj(v.packages)) err('/packages', '"packages" must be a mapping of package name to version range');
@@ -39,10 +51,10 @@ export function loadKonformConfig(root: string): Loaded<KonformConfig> {
     }
   }
   for (const k of Object.keys(v)) {
-    if (k !== 'schema' && k !== 'packages') diagnostics.push({ severity: 'note', rule: 'CORE-KONFORM-UNKNOWN-KEY', file: KONFORM_FILE, line: doc.lineOf(`/${k}`), message: `konform.yaml key "${k}" is ignored` });
+    if (!['schema', 'disciplines', 'packages'].includes(k)) diagnostics.push({ severity: 'note', rule: 'CORE-KONFORM-UNKNOWN-KEY', file: KONFORM_FILE, line: doc.lineOf(`/${k}`), message: `konform.yaml key "${k}" is ignored` });
   }
   if (diagnostics.some((d) => d.severity === 'error')) return { value: null, doc, diagnostics };
-  return { value: { schema: KONFORM_SCHEMA, packages }, doc, diagnostics };
+  return { value: { schema: KONFORM_SCHEMA, disciplines, packages }, doc, diagnostics };
 }
 
 /** Compare the declared packages with the ones this konform installation provides. */

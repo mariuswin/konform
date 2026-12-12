@@ -1,6 +1,7 @@
-// machine.yaml: identity, characteristics, standards, disciplines (docs/ecosystem.md §4).
-// Stays compatible with open-safety's `schema: open-safety/v0`: the keys open-safety
-// writes are accepted and kept as they are; `disciplines` is the additive konform key.
+// machine.yaml: identity, characteristics, standards (docs/ecosystem.md §4). The file
+// belongs to open-safety's `schema: open-safety/v0`, which open-safety validates strictly
+// (additionalProperties: false). konform reads it and adds nothing to it: konform's own
+// keys, such as `disciplines`, live in konform.yaml.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,7 @@ export type Discipline = (typeof DISCIPLINES)[number];
 
 /** keys open-safety v0 writes; konform reads what it needs and leaves the rest alone */
 const OPEN_SAFETY_KEYS = ['characteristics', 'editions', 'regulations', 'standards', 'packs', 'include'];
-const KNOWN_KEYS = new Set(['schema', 'machine', 'disciplines', ...OPEN_SAFETY_KEYS]);
+const KNOWN_KEYS = new Set(['schema', 'machine', ...OPEN_SAFETY_KEYS]);
 
 export interface StandardRef { ref: string; scope?: string }
 
@@ -29,7 +30,6 @@ export interface MachineManifest {
   packs: YamlValue[];
   /** open-safety `include` (directories with its Markdown model) */
   include: string[];
-  disciplines: Discipline[];
 }
 
 export interface Loaded<T> {
@@ -100,17 +100,11 @@ export function loadManifest(root: string): Loaded<MachineManifest> {
   }
   if (v.packs !== undefined && !Array.isArray(v.packs)) err('/packs', '"packs" must be a list');
 
-  const disciplines: Discipline[] = [];
-  const dl = strList(v.disciplines);
-  if (!dl) err('/disciplines', '"disciplines" must be a list of strings');
-  else dl.forEach((d, i) => {
-    if (!(DISCIPLINES as readonly string[]).includes(d)) err(`/disciplines/${i}`, `unknown discipline "${d}"`, `known: ${DISCIPLINES.join(', ')}`);
-    else if (disciplines.includes(d as Discipline)) err(`/disciplines/${i}`, `discipline "${d}" listed twice`);
-    else disciplines.push(d as Discipline);
-  });
+  if (v.disciplines !== undefined) err('/disciplines', '"disciplines" does not belong in machine.yaml: declare it in konform.yaml (konform owns that key; open-safety validates machine.yaml strictly and rejects it)',
+    'move the line "disciplines: [...]" from machine.yaml to konform.yaml')
 
   for (const k of Object.keys(v)) {
-    if (!KNOWN_KEYS.has(k)) diagnostics.push({ severity: 'note', rule: 'CORE-MANIFEST-UNKNOWN-KEY', ...at(`/${k}`),
+    if (!KNOWN_KEYS.has(k) && k !== 'disciplines') diagnostics.push({ severity: 'note', rule: 'CORE-MANIFEST-UNKNOWN-KEY', ...at(`/${k}`),
       message: `machine.yaml key "${k}" is not part of the contract; konform ignores it` });
   }
 
@@ -129,7 +123,6 @@ export function loadManifest(root: string): Loaded<MachineManifest> {
       standards,
       packs: (v.packs as YamlValue[] | undefined) ?? [],
       include: include ?? [],
-      disciplines,
     },
   };
 }

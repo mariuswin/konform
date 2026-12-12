@@ -73,7 +73,7 @@ test('check: missing discipline directory exits 1', () => {
   rmSync(join(dir, 'electrical'), { recursive: true });
   const r = konform('check', dir);
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /CORE-LAYOUT-MISSING-DIR {2}discipline "electrical" is declared in machine.yaml but electrical\/ does not exist/);
+  assert.match(r.stdout, /CORE-LAYOUT-MISSING-DIR {2}discipline "electrical" is declared in konform.yaml but electrical\/ does not exist/);
 });
 
 test('check: open-safety output present resolves SF references; a missing SF stays a warning', () => {
@@ -93,7 +93,7 @@ test('check: konform.yaml version range that excludes the package is an error', 
   edit(dir, 'konform.yaml', replaceOnce('>=0.2.0 <0.3.0', '^0.3.0'));
   const r = konform('check', dir);
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /konform.yaml:3 {2}error {4}CORE-KONFORM-VERSION/);
+  assert.match(r.stdout, /konform.yaml:4 {2}error {4}CORE-KONFORM-VERSION/);
 });
 
 test('ids: registry per prefix; duplicates exit 1', () => {

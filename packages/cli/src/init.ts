@@ -16,11 +16,10 @@ schema: open-safety/v0
 machine:
   id: ${id}
   name: ${JSON.stringify(opts.name ?? id)}
-
-# disciplines this project contains: safety | electrical | process | cad | bom
-disciplines: []
 `);
   writeFileSync(join(root, 'konform.yaml'), `schema: konform/v0
+# disciplines this project contains: safety | electrical | process | cad | bom
+disciplines: []
 # konform packages this project uses, e.g. electrical: "^0.1.0"
 packages: {}
 `);

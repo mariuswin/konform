@@ -56,7 +56,7 @@ export function run(root: string, opts: RunOptions = {}): RunResult {
 
   let osFile: string | null = null;
   if (manifest) {
-    coreDiags.push(...checkLayout(root, manifest));
+    coreDiags.push(...checkLayout(root, manifest, cfg.value?.disciplines ?? []));
 
     const os = readOpenSafetyIds(root);
     coreDiags.push(...os.diagnostics);
@@ -66,12 +66,12 @@ export function run(root: string, opts: RunOptions = {}): RunResult {
       for (const { id } of os.result.ids) define(registry, id, { file: os.result.file }, 'open-safety');
     }
 
-    const declared = new Set(manifest.disciplines);
+    const declared = new Set(cfg.value?.disciplines ?? []);
     const wanted = cfg.value ? new Set(Object.keys(cfg.value.packages)) : new Set<string>();
     if (declared.has('electrical') && cfg.value && !wanted.has('electrical')) coreDiags.push({ severity: 'warning', rule: 'CORE-PACKAGE-NOT-LISTED', file: 'konform.yaml',
-      message: 'discipline "electrical" is declared in machine.yaml but konform.yaml does not list package "electrical"; not checked', suggestion: `add packages: { electrical: "^${ELECTRICAL_VERSION}" }` });
+      message: 'discipline "electrical" is declared in konform.yaml but its packages do not list "electrical"; not checked', suggestion: `add packages: { electrical: "^${ELECTRICAL_VERSION}" }` });
     if (wanted.has('electrical') && !declared.has('electrical')) coreDiags.push({ severity: 'warning', rule: 'CORE-PACKAGE-UNDECLARED', file: 'konform.yaml',
-      message: 'konform.yaml lists package "electrical" but machine.yaml does not declare discipline "electrical"; not run' });
+      message: 'konform.yaml lists package "electrical" but not discipline "electrical" under disciplines; not run' });
     const versionOk = !coreDiags.some((d) => d.rule === 'CORE-KONFORM-VERSION');
     if (declared.has('electrical') && wanted.has('electrical') && versionOk && existsSync(`${root}/electrical`)) {
       electrical = checkElectrical(root, manifest, registry);
@@ -96,7 +96,7 @@ export function run(root: string, opts: RunOptions = {}): RunResult {
   const sorted = sortDiagnostics(coreDiags);
   const core: CoreOutput = {
     schema: 'konform/core/v0', tool: 'konform-core', version: CORE_VERSION, machine: manifest?.machine.id ?? null,
-    ok: !hasErrors(sorted), counts: count(sorted), disciplines: manifest?.disciplines ?? [], packages_run: packagesRun,
+    ok: !hasErrors(sorted), counts: count(sorted), disciplines: cfg.value?.disciplines ?? [], packages_run: packagesRun,
     open_safety_output: osFile, diagnostics: sorted,
   };
   const written: string[] = [];

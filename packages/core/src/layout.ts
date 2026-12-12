@@ -31,21 +31,21 @@ const ROOT_KNOWN = new Set([MACHINE_FILE, KONFORM_FILE, 'evidence', '.konform', 
 
 const isDir = (p: string) => existsSync(p) && statSync(p).isDirectory();
 
-export function checkLayout(root: string, manifest: MachineManifest): Diagnostic[] {
+export function checkLayout(root: string, manifest: MachineManifest, disciplines: readonly Discipline[]): Diagnostic[] {
   const out: Diagnostic[] = [];
-  const declared = new Set(manifest.disciplines);
+  const declared = new Set(disciplines);
 
   for (const d of DISCIPLINES) {
     const spec = LAYOUT[d];
     const dir = join(root, spec.dir);
     if (!declared.has(d)) {
       if (isDir(dir)) out.push({ severity: 'note', rule: 'CORE-LAYOUT-UNDECLARED-DIR', file: spec.dir + '/',
-        message: `${spec.dir}/ exists but "${d}" is not in machine.yaml disciplines; konform does not check it`, suggestion: `add "${d}" to disciplines in machine.yaml` });
+        message: `${spec.dir}/ exists but "${d}" is not in konform.yaml disciplines; konform does not check it`, suggestion: `add "${d}" to disciplines in konform.yaml` });
       continue;
     }
     if (!isDir(dir)) {
       out.push({ severity: 'error', rule: 'CORE-LAYOUT-MISSING-DIR', file: spec.dir + '/',
-        message: `discipline "${d}" is declared in machine.yaml but ${spec.dir}/ does not exist`, suggestion: `create ${spec.dir}/ or remove "${d}" from disciplines` });
+        message: `discipline "${d}" is declared in konform.yaml but ${spec.dir}/ does not exist`, suggestion: `create ${spec.dir}/ or remove "${d}" from disciplines in konform.yaml` });
       continue;
     }
     for (const f of spec.required) {

@@ -1,3 +1,4 @@
 schema: konform/v0
+disciplines: [electrical]
 packages:
   electrical: ">=0.2.0 <0.3.0"

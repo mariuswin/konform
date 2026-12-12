@@ -25,7 +25,6 @@ test('manifest: minimal file loads with defaults', () => {
   assert.deepEqual(diagnostics, []);
   assert.ok(value);
   assert.equal(value.machine.id, 'm-1');
-  assert.deepEqual(value.disciplines, []);
   assert.deepEqual(value.characteristics, {});
   assert.deepEqual(value.standards, []);
   assert.deepEqual(value.include, []);
@@ -38,20 +37,36 @@ test('manifest: accepts every key open-safety v0 writes (bench drill)', () => {
   assert.ok(value);
   assert.equal(value.machine.id, 'bd-350');
   assert.equal(value.characteristics.rated_power_kw, 0.75);
-  assert.deepEqual(value.disciplines, ['electrical']);
   assert.deepEqual(value.include, ['safety']);
   assert.ok(value.standards.some((s) => s.ref === 'EN 60204-1:2018'));
   assert.equal(value.packs.length, 1);
 });
 
-test('manifest: wrong schema, unknown discipline and unknown key', () => {
-  const dir = project({ 'machine.yaml': MIN.replace('open-safety/v0', 'konform/v9') + 'disciplines: [electrical, hydraulics]\ncolour: red\n' });
+test('manifest: wrong schema and unknown key', () => {
+  const dir = project({ 'machine.yaml': MIN.replace('open-safety/v0', 'konform/v9') + 'colour: red\n' });
   const { value, diagnostics } = loadManifest(dir);
   assert.equal(value, null);
   const msgs = diagnostics.map((d) => `${d.severity} ${d.line} ${d.message}`).join('\n');
   assert.match(msgs, /error 1 unsupported schema "konform\/v9"/);
-  assert.match(msgs, /error 5 unknown discipline "hydraulics"/);
-  assert.match(msgs, /note 6 machine.yaml key "colour" is not part of the contract/);
+  assert.match(msgs, /note 5 machine.yaml key "colour" is not part of the contract/);
+});
+
+test('manifest: disciplines in machine.yaml is an error pointing at konform.yaml', () => {
+  const { value, diagnostics } = loadManifest(project({ 'machine.yaml': MIN + 'disciplines: [electrical]\n' }));
+  assert.equal(value, null);
+  const e = diagnostics.find((d) => d.line === 5)!;
+  assert.equal(e.severity, 'error');
+  assert.match(e.message, /"disciplines" does not belong in machine.yaml: declare it in konform.yaml/);
+  assert.equal(e.suggestion, 'move the line "disciplines: [...]" from machine.yaml to konform.yaml');
+});
+
+test('konform.yaml: disciplines, unknown discipline, default empty', () => {
+  assert.deepEqual(loadKonformConfig(DEMO).value?.disciplines, ['electrical']);
+  assert.deepEqual(loadKonformConfig(project({ 'konform.yaml': 'schema: konform/v0\n' })).value?.disciplines, []);
+  const bad = loadKonformConfig(project({ 'konform.yaml': 'schema: konform/v0\ndisciplines: [electrical, hydraulics]\n' }));
+  assert.equal(bad.value, null);
+  assert.match(bad.diagnostics[0].message, /unknown discipline "hydraulics"/);
+  assert.equal(bad.diagnostics[0].line, 2);
 });
 
 test('manifest: YAML errors carry a line; duplicate keys rejected', () => {
@@ -75,12 +90,12 @@ test('konform.yaml: packages and version ranges', () => {
 });
 
 test('layout: declared discipline without its directory is an error; undeclared missing is fine', () => {
-  const dir = project({ 'machine.yaml': MIN + 'disciplines: [electrical]\n', 'konform.yaml': 'schema: konform/v0\n' });
-  const diags = checkLayout(dir, loadManifest(dir).value!);
+  const dir = project({ 'machine.yaml': MIN, 'konform.yaml': 'schema: konform/v0\ndisciplines: [electrical]\n' });
+  const diags = checkLayout(dir, loadManifest(dir).value!, loadKonformConfig(dir).value!.disciplines);
   const missing = diags.filter((d) => d.rule === 'CORE-LAYOUT-MISSING-DIR');
   assert.equal(missing.length, 1);
   assert.equal(missing[0].severity, 'error');
-  assert.match(missing[0].message, /"electrical" is declared in machine.yaml but electrical\/ does not exist/);
+  assert.match(missing[0].message, /"electrical" is declared in konform.yaml but electrical\/ does not exist/);
   // safety/ is absent and not declared: no diagnostic about it
   assert.ok(!diags.some((d) => d.file?.startsWith('safety')));
 });
@@ -91,7 +106,7 @@ test('layout: required files are errors, unknown files warnings, undeclared dirs
   writeFileSync(join(dir, 'random.bin'), 'x');
   mkdirSync(join(dir, 'cad'));
   rmSync(join(dir, 'electrical', 'circuits.yaml'));
-  const diags = checkLayout(dir, loadManifest(dir).value!);
+  const diags = checkLayout(dir, loadManifest(dir).value!, ['electrical']);
   const by = (rule: string) => diags.filter((d) => d.rule === rule);
   assert.equal(by('CORE-LAYOUT-MISSING-FILE')[0].file, 'electrical/circuits.yaml');
   assert.equal(by('CORE-LAYOUT-MISSING-FILE')[0].severity, 'error');
