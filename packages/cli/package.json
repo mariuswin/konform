@@ -1,0 +1,8 @@
+{
+  "name": "@konform/cli",
+  "version": "0.1.0",
+  "description": "konform CLI: check | ids | init on a machine project directory.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": { "konform": "./src/cli.ts" }
+}
