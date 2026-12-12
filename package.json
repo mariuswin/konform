@@ -1,0 +1,30 @@
+{
+  "name": "konform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Design workbench for machine builders: machine project contract (core), EN 60204-1 electrical checks, CLI. Safety lives in open-safety.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "bin": {
+    "konform": "packages/cli/src/cli.ts"
+  },
+  "scripts": {
+    "konform": "node packages/cli/src/cli.ts",
+    "check:demo": "node packages/cli/src/cli.ts check examples/bench-drill",
+    "typecheck": "tsc -p .",
+    "test": "npm run typecheck && node --test --test-concurrency=4 \"tests/**/*.test.ts\""
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}
