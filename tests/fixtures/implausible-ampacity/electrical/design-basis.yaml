@@ -1,3 +1,4 @@
+# Test fixture: citations here are fictional or unread and only exercise the input shape.
 ampacity:
   - cross_section_mm2: 1.5
     installation: B2

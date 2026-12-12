@@ -52,6 +52,10 @@ export function formatElectricalSummary(e: ElectricalOutput): string {
     lines.push(bold('  Sources'));
     for (const c of e.citations) lines.push(`  [${c.n}] ${c.source.kind === 'assumption' ? yellow(formatSource(c.source)) : formatSource(c.source)}\n      ${dim('backs: ' + c.backs.map((b) => b.replace(/ \(.*\)$/, '')).join('; '))}`);
   }
+  const kinds = { manufacturer: 0, clause: 0, assumption: 0 };
+  for (const c of e.citations) kinds[c.source.kind]++;
+  const read = kinds.manufacturer + kinds.clause;
+  lines.push(`  ${bold('Citations:')} ${read} declared as read (${kinds.manufacturer} manufacturer, ${kinds.clause} clause; konform checks their shape, not that they were read), ${kinds.assumption} ${kinds.assumption === 1 ? 'is an assumption' : 'are assumptions'}`);
   lines.push(dim(`  reference tables (${e.reference_tables.length}) are non-normative and only feed plausibility warnings`));
   return lines.join('\n') + '\n';
 }

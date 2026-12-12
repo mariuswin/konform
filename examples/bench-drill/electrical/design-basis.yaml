@@ -1,6 +1,7 @@
 # BD-350 electrical design basis: every value the checker needs that is not the rating
-# of a single part. konform ships no normative values; each entry here carries its own
-# source. Values were taken by the author from the cited documents (not verified by konform).
+# of a single part. konform ships no normative values; each entry carries its own source.
+# Nobody has read the standards for this example yet: every value below is an assumption
+# that names the clause to check. Once read in a copy, change it to kind: clause.
 
 ampacity:
   - cross_section_mm2: 1.5
@@ -9,29 +10,29 @@ ampacity:
     ambient_c: 40
     conditions: PVC-insulated copper, 70 °C conductor, three loaded conductors
     source:
-      kind: clause
-      ref: EN 60204-1:2018, Table 6
+      kind: assumption
+      ref: "recalled as EN 60204-1:2018 Table 6 (PVC Cu, 40 °C); not read. To check: Table 6 in a copy of EN 60204-1:2018"
   - cross_section_mm2: 1.5
     installation: B2
     iz_a: 13.1
     ambient_c: 40
     conditions: PVC-insulated copper, 70 °C conductor, three loaded conductors
     source:
-      kind: clause
-      ref: EN 60204-1:2018, Table 6
+      kind: assumption
+      ref: "recalled as EN 60204-1:2018 Table 6 (PVC Cu, 40 °C); not read. To check: Table 6 in a copy of EN 60204-1:2018"
 
 coordination:
   i2_limit_factor: 1.45
   source:
-    kind: clause
-    ref: IEC 60364-4-43:2008, 433.1
+    kind: assumption
+    ref: "I2 ≤ 1.45 Iz recalled as IEC 60364-4-43:2008 433.1; not read. To check: 433.1 in a copy of IEC 60364-4-43 / DIN VDE 0100-430"
 
 # The applied limit is this project's design convention, not cited from a clause.
 voltage_drop:
   limit_percent: 5
   source:
     kind: assumption
-    ref: design convention of this project, 5 % from the point of supply to the load
+    ref: "design convention of this project, 5 % from the point of supply to the load. EN 60204-1:2018 clause 13.5 may state this limit; to be confirmed in a copy"
 
 conductor:
   resistivity_ohm_mm2_per_m_20c: 0.017241
@@ -44,5 +45,5 @@ conductor:
 motor_protection:
   overload_required_above_kw: 0.5
   source:
-    kind: clause
-    ref: EN 60204-1:2018, 7.3
+    kind: assumption
+    ref: "overload protection above 0.5 kW recalled as EN 60204-1:2018 7.3; not read. To check: 7.3 in a copy of EN 60204-1:2018"

@@ -21,12 +21,12 @@ test('reference tables: source, verified: false, marked non-normative', () => {
   }
 });
 
-test('source validation: clause needs standard and table/clause, manufacturer needs url or part number', () => {
+test('source shape check: clause needs standard and table/clause, manufacturer needs url or part number', () => {
   assert.deepEqual(parseSource({ kind: 'clause', ref: 'EN 60204-1:2018, Table 6' }).problems, []);
   assert.deepEqual(parseSource({ kind: 'clause', ref: 'IEC 60364-4-43:2008, 433.1' }).problems, []);
-  assert.match(parseSource({ kind: 'clause', ref: 'EN 60204-1:2018' }).problems[0], /needs the standard and the table\/clause number/);
-  assert.match(parseSource({ kind: 'clause', ref: 'Table 6' }).problems[0], /needs the standard/);
-  assert.deepEqual(parseSource({ kind: 'manufacturer', ref: 'Breaker data sheet', part_number: '5SY6210-7' }).problems, []);
+  assert.match(parseSource({ kind: 'clause', ref: 'EN 60204-1:2018' }).problems[0], /must have the shape "<standard>, <table\/clause>"/);
+  assert.match(parseSource({ kind: 'clause', ref: 'Table 6' }).problems[0], /must have the shape/);
+  assert.deepEqual(parseSource({ kind: 'manufacturer', ref: 'Breaker data sheet', part_number: 'XB-2C10' }).problems, []);
   assert.match(parseSource({ kind: 'manufacturer', ref: 'Breaker data sheet' }).problems[0], /url or part_number/);
   assert.deepEqual(parseSource({ kind: 'assumption', ref: 'typical value' }).problems, []);
   assert.match(parseSource({ kind: 'guess', ref: 'x' }).problems[0], /kind must be one of manufacturer, clause, assumption/);
@@ -49,21 +49,23 @@ test('bench drill: numbers come from the declared values and carry their sources
   assert.equal(m.design_current?.basis, 'lower-bound');
   assert.equal(m.design_current?.inputs.rated_power_kw.source.kind, 'assumption');
 
-  // Iz exactly as declared, with the clause
-  assert.deepEqual(m.cables.map((c) => [c.id, c.cross_section_mm2, c.installation, c.iz_a?.value, c.iz_a?.source.ref]), [
-    ['EL-05', 1.5, 'B1', 13.5, 'EN 60204-1:2018, Table 6'],
-    ['EL-06', 1.5, 'B2', 13.1, 'EN 60204-1:2018, Table 6'],
+  // Iz exactly as declared, with its source (an assumption naming the table to check)
+  assert.deepEqual(m.cables.map((c) => [c.id, c.cross_section_mm2, c.installation, c.iz_a?.value, c.iz_a?.source.kind]), [
+    ['EL-05', 1.5, 'B1', 13.5, 'assumption'],
+    ['EL-06', 1.5, 'B2', 13.1, 'assumption'],
   ]);
-  assert.equal(m.cables[0].iz_a?.at, 'electrical/design-basis.yaml:6');
+  assert.match(m.cables[0].iz_a!.source.ref, /not read\. To check: Table 6 in a copy of EN 60204-1:2018/);
+  assert.equal(m.cables[0].iz_a?.at, 'electrical/design-basis.yaml:7');
   assert.equal(m.coordination.iz_min_a, 13.1);
 
-  // breaker: In and curve from the data sheet, I2 = declared factor · In
+  // breaker: In and curve declared, I2 = declared factor · In; no part selected yet
   assert.equal(m.protection?.rated_current_a.value, 10);
-  assert.deepEqual(m.protection?.rated_current_a.source, { kind: 'manufacturer', ref: 'Siemens SENTRON 5SY6 miniature circuit breaker, technical data sheet', part_number: '5SY6210-7' });
+  assert.equal(m.protection?.rated_current_a.source.kind, 'assumption');
+  assert.match(m.protection!.rated_current_a.source.ref, /no part selected/);
   assert.equal(m.protection?.i2_a?.value, 14.5);
-  assert.equal(m.protection?.i2_a?.inputs.i2_factor.source.kind, 'clause');
+  assert.equal(m.protection?.i2_a?.inputs.i2_factor.source.kind, 'assumption');
   assert.deepEqual([m.coordination.ib_le_in, m.coordination.ib_le_iz, m.coordination.in_le_iz, m.coordination.i2_le_limit], [true, true, true, true]);
-  assert.equal(m.coordination.i2_limit_factor?.source.ref, 'IEC 60364-4-43:2008, 433.1');
+  assert.match(m.coordination.i2_limit_factor!.source.ref, /To check: 433\.1/);
 
   // voltage drop from the declared conductor constants and limit
   const { basis } = loadBasis(DEMO);
@@ -74,9 +76,17 @@ test('bench drill: numbers come from the declared values and carry their sources
   assert.equal(m.voltage_drop!.limit_percent?.source.kind, 'assumption');
   assert.equal(m.voltage_drop!.within_limit, true);
 
-  // the citation list covers all three kinds
-  assert.deepEqual([...new Set(out.citations.map((x) => x.source.kind))].sort(), ['assumption', 'clause', 'manufacturer']);
-  assert.ok(out.citations.find((x) => x.source.ref === 'EN 60204-1:2018, Table 6')!.backs.some((b) => b.startsWith('Iz 1.5 mm² B2 = 13.1 A')));
+  // one citation lists every value it backs
+  assert.ok(out.citations.find((x) => /Table 6/.test(x.source.ref))!.backs.some((b) => b.startsWith('Iz 1.5 mm² B2 = 13.1 A')));
+});
+
+test('example rule: no clause or manufacturer citation nobody has read — the example has none', () => {
+  // clause / manufacturer mean "the author read this document here"; nothing in the example has been read yet
+  for (const f of ['components.yaml', 'design-basis.yaml']) {
+    const text = readFileSync(join(DEMO, 'electrical', f), 'utf8');
+    assert.ok(!/^\s*kind: (clause|manufacturer)\s*$/m.test(text), `${f} cites a source as read`);
+  }
+  assert.deepEqual([...new Set(runOn(DEMO).citations.map((x) => x.source.kind))], ['assumption']);
 });
 
 test('bench drill: every assumption is named in a note', () => {
@@ -85,7 +95,8 @@ test('bench drill: every assumption is named in a note', () => {
   const text = notes.map((n) => n.message).join('\n');
   assert.match(text, /author's assumption, not a cited source: voltage_drop.limit_percent — "design convention of this project/);
   assert.match(text, /EL-01 rated_power_kw/);
-  assert.ok(!/EL-02/.test(text), 'the breaker is cited from its data sheet, not assumed');
+  assert.match(text, /EL-02 rated_current_a, EL-02 characteristic/);
+  assert.match(text, /EL-02 i2_factor/);
 });
 
 test('no fallback: removing every design-basis section gives one missing-declaration error each', () => {
@@ -111,7 +122,7 @@ test('no fallback: removing every design-basis section gives one missing-declara
 
 test('protective device without I2 is a missing declaration, never a table lookup', () => {
   const dir = copyProject();
-  edit(dir, 'electrical/components.yaml', (s) => s.replace(/    i2_factor:\n      value: 1.45\n      source:\n        kind: clause\n        ref: [^\n]*\n/, ''));
+  edit(dir, 'electrical/components.yaml', (s) => s.replace(/    i2_factor:\n      value: 1.45\n      source:\n        kind: assumption\n        ref: [^\n]*\n/, ''));
   const out = runOn(dir);
   const e = out.diagnostics.find((d) => d.rule === 'EL-DECLARATION-MISSING')!;
   assert.match(e.message, /EL-02 \(breaker Q1\): conventional operating current I2 not declared/);
@@ -122,7 +133,7 @@ test('protective device without I2 is a missing declaration, never a table looku
 
 test('a rating without a source is an error', () => {
   const dir = copyProject();
-  edit(dir, 'electrical/components.yaml', (s) => s.replace(/    source:\n      kind: manufacturer\n[^]*?part_number: 5SY6210-7\n/, ''));
+  edit(dir, 'electrical/components.yaml', (s) => s.replace(/    source:\n      kind: assumption\n      ref: "a 2-pole C10[^\n]*\n/, ''));
   const e = runOn(dir).diagnostics.find((d) => d.rule === 'EL-SOURCE-MISSING')!;
   assert.equal(e.severity, 'error');
   assert.equal(e.message, 'EL-02 (breaker): no source for rated_current_a, characteristic');
@@ -130,10 +141,10 @@ test('a rating without a source is an error', () => {
 
 test('invalid source on a design-basis entry is an error', () => {
   const dir = copyProject();
-  edit(dir, 'electrical/design-basis.yaml', replaceOnce('ref: IEC 60364-4-43:2008, 433.1', 'ref: IEC 60364'));
+  edit(dir, 'electrical/design-basis.yaml', (s) => s.replace(/    kind: assumption\n    ref: "I2 ≤ 1.45 Iz[^\n]*\n/, '    kind: clause\n    ref: IEC 60364\n'));
   const e = runOn(dir).diagnostics.find((d) => d.rule === 'EL-BASIS-FIELD')!;
   assert.equal(e.severity, 'error');
-  assert.match(e.message, /coordination: a clause source needs the standard and the table\/clause number/);
+  assert.match(e.message, /coordination: a clause source must have the shape "<standard>, <table\/clause>"/);
 });
 
 test('plausibility: far-off declared values warn, never fail', () => {
@@ -230,7 +241,7 @@ test('three-phase motor on the single-phase supply is an error at the motor', ()
   edit(dir, 'electrical/components.yaml', replaceOnce('phases: 1', 'phases: 3'));
   const e = runOn(dir).diagnostics.find((d) => d.rule === 'EL-MOTOR-PHASES')!;
   assert.equal(e.file, 'electrical/components.yaml');
-  assert.equal(e.line, 6);
+  assert.equal(e.line, 7);
 });
 
 test('field validation: wrong types are errors with lines, unknown fields warnings', () => {
@@ -239,6 +250,6 @@ test('field validation: wrong types are errors with lines, unknown fields warnin
   const out = runOn(dir);
   const t = out.diagnostics.find((d) => d.rule === 'EL-COMPONENT-FIELD' && d.severity === 'error')!;
   assert.match(t.message, /EL-01: "rated_power_kw" must be a positive number/);
-  assert.equal(t.line, 10);
+  assert.equal(t.line, 11);
   assert.ok(out.diagnostics.some((d) => d.severity === 'warning' && /field "colour" is not known/.test(d.message)));
 });

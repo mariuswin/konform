@@ -5,6 +5,11 @@
 //   source: { kind: manufacturer, ref: "<document name>", part_number: "…" | url: "…" }
 //   source: { kind: clause,       ref: "<standard>, <table/clause>" }   e.g. "EN 60204-1:2018, Table 6"
 //   source: { kind: assumption,   ref: "<what is assumed and why>" }    reported as a note
+//
+// `manufacturer` and `clause` mean: the author read this document at this location.
+// A guessed or remembered citation is a defect and must be declared `assumption`.
+// konform cannot check that a document was read; parseSource only checks the SHAPE
+// of a citation (kind known, ref present, standard + locator, part number or url).
 
 import type { Diagnostic } from './diagnostics.ts';
 import { isObj, type YamlValue } from './yaml.ts';
@@ -33,7 +38,11 @@ const STANDARD_RE = /\b(EN|IEC|ISO|DIN|VDE|HD|CENELEC|NFPA|UL)\b[^,;]*?\d/;
 /** a table, annex or clause locator: "Table 6", "Annex D", "7.3", "433.1" */
 const LOCATOR_RE = /\b(Table|Tabelle|Annex|Anhang|clause|Abschnitt)\b\s*[A-Z0-9]|\b\d+(\.\d+)+\b/i;
 
-/** Validate a `source` mapping. Returns the problems as plain sentences (empty = valid). */
+/**
+ * Shape check of a `source` mapping — not a verification of the citation: it cannot tell
+ * whether the document exists or says what is claimed. Returns the shape problems as
+ * plain sentences (empty = well-formed).
+ */
 export function parseSource(v: YamlValue | undefined): { source: Source | null; problems: string[] } {
   const problems: string[] = [];
   if (v === undefined) return { source: null, problems: ['no source'] };
@@ -46,9 +55,9 @@ export function parseSource(v: YamlValue | undefined): { source: Source | null; 
   const url = typeof v.url === 'string' && v.url.trim() ? v.url.trim() : undefined;
   const part = typeof v.part_number === 'string' && v.part_number.trim() ? v.part_number.trim() : (typeof v.part_number === 'number' ? String(v.part_number) : undefined);
   if (kind === 'clause' && ref && !(STANDARD_RE.test(ref) && LOCATOR_RE.test(ref.replace(STANDARD_RE, '')))) {
-    problems.push(`a clause source needs the standard and the table/clause number, e.g. "EN 60204-1:2018, Table 6" (got "${ref}")`);
+    problems.push(`a clause source must have the shape "<standard>, <table/clause>", e.g. "EN 60204-1:2018, Table 6" (got "${ref}")`);
   }
-  if (kind === 'manufacturer' && !url && !part) problems.push('a manufacturer source needs the document name in ref plus a url or part_number');
+  if (kind === 'manufacturer' && !url && !part) problems.push('a manufacturer source must have the document name in ref plus a url or part_number');
   if (problems.length) return { source: null, problems };
   return { source: { kind: kind as SourceKind, ref, ...(url ? { url } : {}), ...(part ? { part_number: part } : {}) }, problems };
 }

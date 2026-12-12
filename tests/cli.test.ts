@@ -9,13 +9,13 @@ test('check: bench drill exits 0 and writes .konform/out/electrical.json', () =>
   const dir = copyProject();
   const r = konform('check', dir);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 14 note\(s\)/);
+  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 20 note\(s\)/);
   // citations and the assumption note are visible
   assert.match(r.stdout, /EL-05 W1 1.5 mm² B1 0.8 m: Iz 13.5 A\[\d\]/);
-  assert.match(r.stdout, /\[\d\] clause: EN 60204-1:2018, Table 6\n {6}backs: Iz 1.5 mm² B1 = 13.5 A; Iz 1.5 mm² B2 = 13.1 A/);
-  assert.match(r.stdout, /\[\d\] manufacturer: Siemens SENTRON 5SY6 miniature circuit breaker, technical data sheet, 5SY6210-7/);
+  assert.match(r.stdout, /\[\d\] assumption: recalled as EN 60204-1:2018 Table 6 \(PVC Cu, 40 °C\); not read\. To check: Table 6 in a copy of EN 60204-1:2018\n {6}backs: Iz 1.5 mm² B1 = 13.5 A; Iz 1.5 mm² B2 = 13.1 A/);
+  assert.match(r.stdout, /Citations: 0 declared as read \(0 manufacturer, 0 clause; konform checks their shape, not that they were read\), 9 are assumptions/);
   assert.match(r.stdout, /note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: voltage_drop.limit_percent/);
-  assert.match(r.stdout, /electrical\/components.yaml:6 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
+  assert.match(r.stdout, /electrical\/components.yaml:7 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
   assert.match(r.stdout, /Ib 3.261 A \(lower-bound/);
   assert.ok(existsSync(join(dir, '.konform', 'out', 'core.json')));
 });
@@ -60,7 +60,7 @@ test('check: broken fixture (duplicate ID, wrong cross-section) exits 1 with the
   const dir = copyProject(BROKEN);
   const r = konform('check', dir);
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /electrical\/components.yaml:34 {2}error {4}CORE-ID-DUPLICATE {2}duplicate ID EL-02 \(first defined at electrical\/components.yaml:15\)/);
+  assert.match(r.stdout, /electrical\/components.yaml:35 {2}error {4}CORE-ID-DUPLICATE {2}duplicate ID EL-02 \(first defined at electrical\/components.yaml:16\)/);
   assert.match(r.stdout, /error {4}EL-CABLE-NOT-PROTECTED {2}EL-03: 0.75 mm² B2 \(Iz = 8.5 A \[clause: EN 60204-1:2018, Table 6\]\) is not protected by EL-02/);
   assert.match(r.stdout, /FAILED {2}3 error\(s\)/);
   const j = JSON.parse(readFileSync(join(dir, '.konform', 'out', 'electrical.json'), 'utf8'));
@@ -128,7 +128,7 @@ test('usage errors exit 2', () => {
 test('fixture missing-declaration: exit 1 with the exact missing-value message', () => {
   const r = konform('check', copyProject(join(FIXTURES, 'missing-declaration')));
   assert.equal(r.status, 1);
-  assert.ok(r.stdout.includes('electrical/components.yaml:26  error    EL-DECLARATION-MISSING  EL-03 (W2): no ampacity declared for 1.5 mm² installation B2 — needed for Iz in circuit EL-20\n'
+  assert.ok(r.stdout.includes('electrical/components.yaml:27  error    EL-DECLARATION-MISSING  EL-03 (W2): no ampacity declared for 1.5 mm² installation B2 — needed for Iz in circuit EL-20\n'
     + '    → add to electrical/design-basis.yaml under ampacity: - { cross_section_mm2: 1.5, installation: B2, iz_a: <A>, ambient_c: <°C>, source: { kind: clause | manufacturer | assumption, ref: "…" } }\n'), r.stdout);
   assert.match(r.stdout, /FAILED {2}1 error\(s\)/);
 });
@@ -136,7 +136,7 @@ test('fixture missing-declaration: exit 1 with the exact missing-value message',
 test('fixture implausible-ampacity: plausibility warning, exit 0', () => {
   const r = konform('check', copyProject(join(FIXTURES, 'implausible-ampacity')));
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /electrical\/design-basis.yaml:2 {2}warning {2}EL-PLAUSIBILITY {2}declared 30 A for 1.5 mm² B2 looks implausible: 129 % above the reference 13.1 A \(PVC\/Cu, 40 °C\); check your source/);
+  assert.match(r.stdout, /electrical\/design-basis.yaml:3 {2}warning {2}EL-PLAUSIBILITY {2}declared 30 A for 1.5 mm² B2 looks implausible: 129 % above the reference 13.1 A \(PVC\/Cu, 40 °C\); check your source/);
   assert.match(r.stdout, /OK {2}0 error\(s\), 1 warning\(s\)/);
   assert.match(r.stdout, /EL-03 W2 1.5 mm² B2 1.5 m: Iz 30 A/);
 });
@@ -145,7 +145,7 @@ test('fixture assumption-source: the assumption is a note in the output and in e
   const dir = copyProject(join(FIXTURES, 'assumption-source'));
   const r = konform('check', dir);
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /electrical\/components.yaml:15 {2}note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: EL-02 rated_current_a, EL-02 characteristic, EL-02 i2_factor — "typical C10 miniature circuit breaker, no part selected yet"/);
+  assert.match(r.stdout, /electrical\/components.yaml:16 {2}note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: EL-02 rated_current_a, EL-02 characteristic, EL-02 i2_factor — "typical C10 miniature circuit breaker, no part selected yet"/);
   const j = JSON.parse(readFileSync(join(dir, '.konform', 'out', 'electrical.json'), 'utf8'));
   assert.ok(j.diagnostics.some((d: { rule: string; severity: string }) => d.rule === 'EL-ASSUMPTION' && d.severity === 'note'));
   assert.equal(j.circuits[0].protection.rated_current_a.source.kind, 'assumption');
