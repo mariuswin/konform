@@ -1,0 +1,48 @@
+# Mirrors ~/Sync/Code/open-safety examples/bench-drill/machine.yaml (copied 2026-12-12, not kept in sync); `disciplines` added for konform.
+# open-safety machine project: identity, applicability facts, packs.
+# Everything else lives in the Markdown files listed under `include`.
+schema: open-safety/v0
+
+machine:
+  id: bd-350
+  name: Bench drill press BD-350
+  type: drill_press            # provided by the example-drill-pack (see packs)
+  model: BD-350
+  manufacturer: Example Werkzeugbau GmbH (fictional)
+  description: >
+    Bench-mounted pillar drill, 0.75 kW single-phase motor, 5-step belt drive
+    (450-2500 rpm), quill feed by hand lever, max. drill diameter 16 mm in steel.
+
+characteristics:
+  drive: electric
+  has_moving_parts: true
+  has_control_system: true
+  hand_held: false
+  rated_power_kw: 0.75
+  supply: 230 V / 50 Hz single phase
+  mass_kg: 45
+
+editions:
+  iso13849-1: 2023            # or 2015; selects the kernel's edition-specific rules
+
+regulations: [eu-2023-1230]
+
+standards:
+  - ref: EN ISO 12100:2010
+    scope: risk assessment and risk reduction
+  - ref: EN ISO 13849-1:2023
+    scope: safety-related parts of the control system
+  - ref: EN 60204-1:2018
+    scope: electrical equipment
+  - ref: EN ISO 13850:2015
+    scope: emergency stop function
+
+packs:
+  - name: example-drill-pack
+    source: path:../../tests/template/example-pack
+    version: ">=0.1.0 <0.2.0"
+
+include:
+  - safety
+
+disciplines: [electrical]

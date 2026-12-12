@@ -1,0 +1,12 @@
+supply:
+  voltage_v: 230
+  phases: 1
+  ambient_c: 35
+circuits:
+  - id: EL-20
+    title: Spindle motor M1
+    load: EL-01
+    protection: EL-02
+    cables:
+      - cable: EL-03
+        length_m: 1.5

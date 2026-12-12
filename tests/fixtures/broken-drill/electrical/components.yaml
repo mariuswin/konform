@@ -1,0 +1,30 @@
+components:
+  - id: EL-01
+    tag: M1
+    kind: motor
+    rated_power_kw: 0.75
+    rated_voltage_v: 230
+    phases: 1
+    rated_current_a: 5.2
+    thermal_protector: true
+
+  - id: EL-02
+    tag: Q1
+    kind: breaker
+    rated_current_a: 10
+    characteristic: C
+
+  # wrong cross-section: 0.75 mm² B2 carries 8.5 A, less than the 10 A breaker
+  - id: EL-03
+    tag: W2
+    kind: cable
+    cross_section_mm2: 0.75
+    material: Cu
+    insulation: PVC
+    installation: B2
+
+  # duplicate ID: EL-02 is already the breaker
+  - id: EL-02
+    tag: X2
+    kind: terminal
+    rated_current_a: 17.5
