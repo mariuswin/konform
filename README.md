@@ -50,9 +50,11 @@ source: { kind: assumption,   ref: "<what you assume and what to check>" } # all
 **`clause` and `manufacturer` mean "I read this document at this location."** A guessed or
 remembered citation is a defect: declare it `assumption` and say what needs checking.
 konform only checks the *shape* of a citation (standard + table/clause, part number or URL);
-it cannot tell whether the document was read. The bench-drill example therefore declares
-every value as an assumption. Details and one example of each kind:
-[docs/sources.md](docs/sources.md).
+it cannot tell whether the document was read. The bench-drill example cites four documents
+that were read (breaker product page, IEC 60898-1:2002 cl. 8.8.2.3, an ABB handbook quoting
+IEC 60204-1 cl. 13.5, the Schneider Electrical Installation Guide's IEC 60364-5-52 table) and
+declares everything else as an assumption. Details, one example of each kind and the reusable
+list of sources read: [docs/sources.md](docs/sources.md).
 
 The disciplines a project contains are declared in **`konform.yaml`** (`disciplines:
 [electrical]`), not in `machine.yaml`: `machine.yaml` is open-safety's file, which it

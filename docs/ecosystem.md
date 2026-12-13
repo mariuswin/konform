@@ -171,11 +171,16 @@ Agents hand work over through the files and IDs above, not through chat. Discove
    v0.4.0 — `disciplines` in `konform.yaml`; citation meaning stated (§7). Done.
    Still **open**:
    - Stromlaufplan rendering (above).
-   - EN 60204-1:2018 clause 13.5 may state the 5 % limit — to be confirmed in a copy; once
-     confirmed the example may cite it as a clause.
-   - Every citation in the bench-drill example is an assumption until someone reads the
-     standards (EN 60204-1 Table 6 and 7.3, IEC 60364-4-43 433.1, IEC 60898-1) and selects
-     real parts.
+   - Voltage drop 5 %: cited through ABB (1SDC010001D0204, PDF p. 59 / printed p. 56)
+     quoting IEC 60204-1 clause 13.5; IEC 60204-1 itself not read. Cite the clause directly
+     once a copy is read.
+   - Ampacity in the bench-drill example is installation-wiring data (IEC 60364-5-52 table
+     C.52.1 via Schneider's Electrical Installation Guide 2018). For machine wiring,
+     EN 60204-1 Table 6 governs; it is not publicly available and has not been read.
+   - Still assumptions in the example: coordination factor (IEC 60364-4-43 433.1), conductor
+     constants, motor-protection threshold (EN 60204-1 7.3), motor data, contactors, terminal.
+     The I2 factor rests on the 2002 edition of IEC 60898-1; the 2015 edition is not checked.
+     Sources read so far: [sources.md](sources.md).
 4. Next — design agent: a question answered from two tools' outputs plus one trade-off.
 5. Then `packages/process`, `packages/cad`, `packages/sim` only on demand.
 

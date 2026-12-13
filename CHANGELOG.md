@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-13 — first real citations in the example
+
+### Changed
+- `examples/bench-drill` cites four sources that were read (URLs in `docs/sources.md`):
+  - breaker EL-02: Schneider Electric Acti9 iC60N **A9F79210** product page (2P, 10 A, C curve,
+    6000 A IEC/EN 60898-1, 10 kA IEC/EN 60947-2), `manufacturer`;
+  - `i2_factor` 1.45: IEC 60898-1:2002 cl. 8.8.2.3 and Table 7, read in the public IS/IEC
+    60898-1:2002 copy, `clause`; the 2015 edition is not checked;
+  - voltage-drop limit 5 %: ABB 1SDC010001D0204 section 2.2.2, PDF p. 59 (printed p. 56),
+    quoting IEC 60204-1 cl. 13.5, `manufacturer`; IEC 60204-1 itself not read;
+  - ampacity: Schneider Electrical Installation Guide 2018 (mirror), Fig. G21 p. G15 = IEC
+    60364-5-52 table C.52.1, 2 PVC, B1 17 A / B2 15.5 A for 1.5 mm² Cu at 30 °C air,
+    `manufacturer`. Installation-wiring data, not EN 60204-1 Table 6.
+- Example Iz values change from 13.5 / 13.1 A (unread EN 60204-1 Table 6 recollection) to
+  17 / 15.5 A (read, IEC 60364-5-52). Ib, breaker, I2 and voltage drop are unchanged.
+- The invented 35 °C supply ambient is removed from the example; new note
+  `EL-AMBIENT-UNDECLARED` when the supply ambient is not declared but the declared Iz has one.
+- New test: every `manufacturer` / `clause` source in the example carries a URL or a clause
+  number (shape check).
+
 ## 2026-12-13 — contract v0.4.0
 
 ### Changed
