@@ -1,8 +1,8 @@
 # BD-350 electrical components (Stückliste of the Stromlaufplan).
 # Tags follow the reference designations used in open-safety's safety functions
-# (K1/K2 contactors of SF-01 / SF-02). Every rating carries its source. No part has
-# been selected and no data sheet or standard has been read for this example yet, so
-# every source is an assumption saying what must be checked (docs/sources.md).
+# (K1/K2 contactors of SF-01 / SF-02). Every rating carries its source (docs/sources.md):
+# manufacturer / clause only where the document was read at the cited place; everything
+# not read yet is an assumption saying what must be checked.
 components:
   - id: EL-01
     tag: M1
@@ -31,11 +31,14 @@ components:
     i2_factor:
       value: 1.45
       source:
-        kind: assumption
-        ref: "I2 = 1.45 In as commonly stated for IEC 60898-1 MCBs; not read in IEC 60898-1 nor in a data sheet. To check: the conventional tripping current in the selected breaker's data sheet or in IEC 60898-1"
+        kind: clause
+        ref: "IEC 60898-1:2002 cl. 8.8.2.3 (conventional tripping current = 1,45 In) and Table 7 (time-current operating characteristics), read in the public IS/IEC 60898-1:2002 copy (identical with IEC 60898-1:2002), printed p. 30; current edition 2015 not checked, its clause numbering may differ"
+        url: https://law.resource.org/pub/in/bis/S05/is.iec.60898.1.2002.pdf
     source:
-      kind: assumption
-      ref: "a 2-pole C10 miniature circuit breaker; no part selected. Siemens 5SY6210-7 was named earlier from memory: its existence and data could not be opened (Siemens pages returned 403 or needed JavaScript, 2026-12-13). To check: select the breaker and cite its data sheet"
+      kind: manufacturer
+      ref: "Schneider Electric product page, Acti9 iC60N A9F79210: MCB 2P, 10 A, C curve, 6000 A (IEC/EN 60898-1), 10 kA (IEC/EN 60947-2)"
+      part_number: A9F79210
+      url: https://www.se.com/be/en/product/A9F79210/miniature-circuit-breaker-mcb-acti9-ic60n-2p-10a-c-curve-6000a-iec-en-608981-10ka-iec-en-609472/
 
   - id: EL-03
     tag: K1

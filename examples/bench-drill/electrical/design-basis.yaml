@@ -1,25 +1,32 @@
 # BD-350 electrical design basis: every value the checker needs that is not the rating
-# of a single part. konform ships no normative values; each entry carries its own source.
-# Nobody has read the standards for this example yet: every value below is an assumption
-# that names the clause to check. Once read in a copy, change it to kind: clause.
+# of a single part. konform ships no normative values; each entry carries its own source,
+# manufacturer / clause only where the document was read at the cited place.
+#
+# Ampacity: these are INSTALLATION-WIRING values (IEC 60364-5-52, table C.52.1, as printed in
+# Schneider Electric's Electrical Installation Guide 2018). For machine wiring, EN 60204-1
+# Table 6 is the governing table; it is not publicly available and has not been read. Open
+# item: replace these values with EN 60204-1 Table 6 once a copy is read.
+# The single-phase circuit (L + N) has two loaded conductors, hence the "2 PVC" columns.
 
 ampacity:
   - cross_section_mm2: 1.5
     installation: B1
-    iz_a: 13.5
-    ambient_c: 40
-    conditions: PVC-insulated copper, 70 °C conductor, three loaded conductors
+    iz_a: 17
+    ambient_c: 30
+    conditions: copper, PVC, 2 loaded conductors, reference method B1 (column 6 of Fig. G21); installation-wiring data
     source:
-      kind: assumption
-      ref: "recalled as EN 60204-1:2018 Table 6 (PVC Cu, 40 °C); not read. To check: Table 6 in a copy of EN 60204-1:2018"
+      kind: manufacturer
+      ref: "Schneider Electric, Electrical Installation Guide 2018, Fig. G21 on p. G15 = table C.52.1 of IEC 60364-5-52: reference method B1, 2 PVC (column 6), copper 1.5 mm² = 17 A; based on 30 °C air (p. G10). Read in a mirror copy of the Schneider publication. IEC 60364-5-52 installation-wiring data, not EN 60204-1 Table 6"
+      url: https://electricalconnects.com/public/frontend/images/design_items/electrical-installation-guide-2018.pdf
   - cross_section_mm2: 1.5
     installation: B2
-    iz_a: 13.1
-    ambient_c: 40
-    conditions: PVC-insulated copper, 70 °C conductor, three loaded conductors
+    iz_a: 15.5
+    ambient_c: 30
+    conditions: copper, PVC, 2 loaded conductors, reference method B2 (column 5 of Fig. G21); installation-wiring data
     source:
-      kind: assumption
-      ref: "recalled as EN 60204-1:2018 Table 6 (PVC Cu, 40 °C); not read. To check: Table 6 in a copy of EN 60204-1:2018"
+      kind: manufacturer
+      ref: "Schneider Electric, Electrical Installation Guide 2018, Fig. G21 on p. G15 = table C.52.1 of IEC 60364-5-52: reference method B2, 2 PVC (column 5), copper 1.5 mm² = 15.5 A; based on 30 °C air (p. G10). Read in a mirror copy of the Schneider publication. IEC 60364-5-52 installation-wiring data, not EN 60204-1 Table 6"
+      url: https://electricalconnects.com/public/frontend/images/design_items/electrical-installation-guide-2018.pdf
 
 coordination:
   i2_limit_factor: 1.45
@@ -27,12 +34,14 @@ coordination:
     kind: assumption
     ref: "I2 ≤ 1.45 Iz recalled as IEC 60364-4-43:2008 433.1; not read. To check: 433.1 in a copy of IEC 60364-4-43 / DIN VDE 0100-430"
 
-# The applied limit is this project's design convention, not cited from a clause.
+# The 5 % limit is cited through ABB quoting IEC 60204-1 cl. 13.5; IEC 60204-1 itself has not been read.
 voltage_drop:
   limit_percent: 5
   source:
-    kind: assumption
-    ref: "design convention of this project, 5 % from the point of supply to the load. EN 60204-1:2018 clause 13.5 may state this limit; to be confirmed in a copy"
+    kind: manufacturer
+    ref: "ABB SACE, Electrical installation handbook vol. 2 'Electrical devices', 4th edition, 1SDC010001D0204, section 2.2.2 Voltage drop, PDF p. 59 (printed p. 56), quoting IEC 60204-1 Clause 13.5, which ABB says 'recommends that: the voltage drop from the point of supply to the load shall not exceed 5% of the rated voltage under normal operating conditions'. Quotation by ABB; IEC 60204-1 itself not read"
+    part_number: 1SDC010001D0204
+    url: https://library.e.abb.com/public/561a28a17753c444c125714f00360967/1SDC010001D0204.pdf
 
 conductor:
   resistivity_ohm_mm2_per_m_20c: 0.017241

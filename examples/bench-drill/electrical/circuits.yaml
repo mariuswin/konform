@@ -6,7 +6,7 @@ supply:
   frequency_hz: 50
   phases: 1
   earthing: TN-S
-  ambient_c: 35
+  # ambient_c: not documented for the BD-350; the declared Iz holds up to 30 °C
 
 circuits:
   - id: EL-20

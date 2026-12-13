@@ -274,6 +274,7 @@ function checkCircuit(k: Circuit, supply: Supply, ctx: Ctx): CircuitResult {
     }
     cables.push({ c: cab, entry, length: cc.length_m });
     if (!entry) { izComplete = false; continue; }
+    if (entry.ambient_c !== undefined && amb === undefined) d('note', 'EL-AMBIENT-UNDECLARED', `${cab.id}: supply.ambient_c not declared; the declared Iz for ${cs} mm² ${method} holds only up to ${entry.ambient_c} °C ambient — check the actual ambient`, `${cc.ptr}/cable`, 'declare supply.ambient_c in electrical/circuits.yaml once known', cab.id);
     if (entry.ambient_c === undefined) d('note', 'EL-AMBIENT-UNSTATED', `declared Iz for ${cs} mm² ${method} has no ambient_c; cannot compare with the supply ambient`, `${cc.ptr}/cable`, undefined, cab.id);
     else if (amb !== undefined && amb > entry.ambient_c) {
       d('warning', 'EL-AMBIENT-ABOVE-DECLARED', `${cab.id}: ambient ${amb} °C is above the ${entry.ambient_c} °C of the declared Iz for ${cs} mm² ${method}; Iz not applicable, not checked`, `${cc.ptr}/cable`, 'declare an Iz for the actual ambient (derated), with its source', cab.id);

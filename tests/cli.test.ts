@@ -9,12 +9,13 @@ test('check: bench drill exits 0 and writes .konform/out/electrical.json', () =>
   const dir = copyProject();
   const r = konform('check', dir);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 20 note\(s\)/);
+  assert.match(r.stdout, /OK {2}0 error\(s\), 8 warning\(s\), 17 note\(s\)/);
   // citations and the assumption note are visible
-  assert.match(r.stdout, /EL-05 W1 1.5 mm² B1 0.8 m: Iz 13.5 A\[\d\]/);
-  assert.match(r.stdout, /\[\d\] assumption: recalled as EN 60204-1:2018 Table 6 \(PVC Cu, 40 °C\); not read\. To check: Table 6 in a copy of EN 60204-1:2018\n {6}backs: Iz 1.5 mm² B1 = 13.5 A; Iz 1.5 mm² B2 = 13.1 A/);
-  assert.match(r.stdout, /Citations: 0 declared as read \(0 manufacturer, 0 clause; konform checks their shape, not that they were read\), 9 are assumptions/);
-  assert.match(r.stdout, /note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: voltage_drop.limit_percent/);
+  assert.match(r.stdout, /EL-05 W1 1.5 mm² B1 0.8 m: Iz 17 A\[\d\]/);
+  assert.match(r.stdout, /\[\d\] manufacturer: Schneider Electric, Electrical Installation Guide 2018, Fig\. G21 on p\. G15 = table C\.52\.1 of IEC 60364-5-52: reference method B1, 2 PVC \(column 6\), copper 1\.5 mm² = 17 A.*\n {6}backs: Iz 1.5 mm² B1 = 17 A/);
+  assert.match(r.stdout, /\[\d\] clause: IEC 60898-1:2002 cl\. 8\.8\.2\.3/);
+  assert.match(r.stdout, /Citations: 5 declared as read \(4 manufacturer, 1 clause; konform checks their shape, not that they were read\), 5 are assumptions/);
+  assert.match(r.stdout, /note {5}EL-ASSUMPTION {2}author's assumption, not a cited source: coordination\.i2_limit_factor/);
   assert.match(r.stdout, /electrical\/components.yaml:7 {2}warning {2}EL-MOTOR-CURRENT-LOWER-BOUND/);
   assert.match(r.stdout, /Ib 3.261 A \(lower-bound/);
   assert.ok(existsSync(join(dir, '.konform', 'out', 'core.json')));
@@ -29,7 +30,7 @@ test('electrical.json shape', () => {
   assert.equal(j.tool, 'konform-electrical');
   assert.equal(j.machine, 'bd-350');
   assert.equal(j.ok, true);
-  assert.deepEqual(j.supply, { voltage_v: 230, phases: 1, frequency_hz: 50, earthing: 'TN-S', ambient_c: 35 });
+  assert.deepEqual(j.supply, { voltage_v: 230, phases: 1, frequency_hz: 50, earthing: 'TN-S' });
   assert.equal(j.components.length, 7);
   assert.deepEqual(j.circuits.map((c: { id: string }) => c.id), ['EL-20']);
   const c = j.circuits[0];
