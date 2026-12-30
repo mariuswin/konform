@@ -19,6 +19,11 @@ nix develop -c konform check examples/bench-drill   # writes examples/bench-dril
 nix develop -c konform ids examples/bench-drill
 ```
 
+<p align="center">
+  <img src="docs/img/check.png" alt="Terminal output of konform check: currents, cable ratings and voltage drop of a motor circuit, each number with a reference to a numbered source below" width="860"><br>
+  <sub>Part of <code>konform check</code> on the example machine: every number points to its source, and an assumption is called one. (Long lines cut for the picture.)</sub>
+</p>
+
 Status: `packages/core`, `packages/electrical` (motor current, cable ampacity, breaker/fuse
 coordination, voltage drop) and `packages/cli`. See [AGENTS.md](AGENTS.md) and
 [CHANGELOG.md](CHANGELOG.md).
